@@ -164,4 +164,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Guest Adopter'), findsOneWidget);
   });
+
+  testWidgets('Signed-in user can edit and save profile information',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'demo@furryadopt.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'password123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full Name'),
+      'Demo Updated',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Phone Number'),
+      '+1 555 987 6543',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Address'),
+      '456 Oak Avenue, Portland, OR',
+    );
+
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Demo Updated'), findsOneWidget);
+    expect(find.text('+1 555 987 6543'), findsOneWidget);
+    expect(find.text('456 Oak Avenue, Portland, OR'), findsOneWidget);
+  });
 }

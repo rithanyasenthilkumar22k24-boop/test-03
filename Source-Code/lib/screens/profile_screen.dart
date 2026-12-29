@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../providers/auth_provider.dart';
 import '../utilities/app_routes.dart';
+import 'edit_profile_screen.dart';
 
-/// User profile screen with account status and quick navigation links.
+/// User profile screen with photo, name, email, phone, address, and edit action.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.authProvider});
 
@@ -18,6 +19,7 @@ class ProfileScreen extends StatelessWidget {
       listenable: authProvider,
       builder: (context, _) {
         final user = authProvider.currentUser;
+        final photoUrl = user?.photoUrl ?? '';
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -30,13 +32,20 @@ class ProfileScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         CircleAvatar(
-                          radius: 30,
+                          radius: 32,
                           backgroundColor: colorScheme.primaryContainer,
-                          child: Icon(
-                            Icons.person,
-                            size: 32,
-                            color: colorScheme.onPrimaryContainer,
-                          ),
+                          backgroundImage: photoUrl.isNotEmpty
+                              ? NetworkImage(photoUrl)
+                              : null,
+                          onBackgroundImageError:
+                              photoUrl.isNotEmpty ? (_, _) {} : null,
+                          child: photoUrl.isEmpty
+                              ? Icon(
+                                  Icons.person,
+                                  size: 32,
+                                  color: colorScheme.onPrimaryContainer,
+                                )
+                              : null,
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -58,6 +67,15 @@ class ProfileScreen extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   user.phone,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                              if (user != null && user.address.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  user.address,
                                   style: textTheme.bodySmall?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                   ),
@@ -85,7 +103,22 @@ class ProfileScreen extends StatelessWidget {
                     icon: const Icon(Icons.person_add_outlined),
                     label: const Text('Create Account'),
                   ),
-                ] else
+                ] else ...[
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => EditProfileScreen(
+                            authProvider: authProvider,
+                            user: user,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit Profile'),
+                  ),
+                  const SizedBox(height: 10),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await authProvider.signOut();
@@ -97,6 +130,7 @@ class ProfileScreen extends StatelessWidget {
                     icon: const Icon(Icons.logout),
                     label: const Text('Sign Out'),
                   ),
+                ],
                 const SizedBox(height: 20),
                 Card(
                   child: Column(
@@ -121,8 +155,8 @@ class ProfileScreen extends StatelessWidget {
                         leading: const Icon(Icons.waving_hand_outlined),
                         title: const Text('Welcome Screen'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context)
-                            .pushNamedAndRemoveUntil(
+                        onTap: () =>
+                            Navigator.of(context).pushNamedAndRemoveUntil(
                           AppRoutes.welcome,
                           (route) => false,
                         ),

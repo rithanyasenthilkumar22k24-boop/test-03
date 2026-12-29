@@ -43,6 +43,11 @@ class AuthProvider extends ChangeNotifier {
     await _authService.sendPasswordResetEmail(email);
   }
 
+  Future<void> updateProfile(UserModel updated) async {
+    await _authService.updateProfile(updated);
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
     await _authService.signOut();
     notifyListeners();

@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../firebase/firebase_config.dart';
 import '../models/user_model.dart';
+import '../services/user_profile_service.dart';
 
 /// Exception thrown when an authentication operation fails.
 class AuthException implements Exception {
@@ -23,6 +24,10 @@ class _LocalAccount {
 /// Handles user authentication, password reset, and session management with
 /// Firebase Authentication and a local fallback when Firebase is unconfigured.
 class AuthService {
+  AuthService({UserProfileService? profileService})
+      : _profileService = profileService ?? UserProfileService();
+
+  final UserProfileService _profileService;
   UserModel? _currentUser;
   final Map<String, _LocalAccount> _localAccounts = {
     'demo@furryadopt.com': const _LocalAccount(
@@ -31,6 +36,7 @@ class AuthService {
         name: 'Demo Adopter',
         email: 'demo@furryadopt.com',
         phone: '+1 555 010 1234',
+        address: '123 Maple Street, Austin, TX',
       ),
       password: 'password123',
     ),
@@ -99,7 +105,7 @@ class AuthService {
     if (account == null || account.password != password) {
       throw const AuthException('Invalid email or password.');
     }
-    _currentUser = account.user;
+    _currentUser = await _profileService.fetchProfile(account.user);
     return _currentUser!;
   }
 
@@ -147,8 +153,22 @@ class AuthService {
     );
     _localAccounts[normalizedEmail] =
         _LocalAccount(user: user, password: password);
-    _currentUser = user;
-    return user;
+    _currentUser = await _profileService.saveProfile(user);
+    return _currentUser!;
+  }
+
+  Future<UserModel> updateProfile(UserModel updated) async {
+    final saved = await _profileService.saveProfile(updated);
+    _currentUser = saved;
+    final key = saved.email.trim().toLowerCase();
+    final existing = _localAccounts[key];
+    if (existing != null) {
+      _localAccounts[key] = _LocalAccount(
+        user: saved,
+        password: existing.password,
+      );
+    }
+    return saved;
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
