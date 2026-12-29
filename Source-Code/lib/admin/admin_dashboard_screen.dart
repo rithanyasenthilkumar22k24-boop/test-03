@@ -28,7 +28,7 @@ class AdminDashboardScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Listenable.merge([dogProvider, adoptionProvider]),
         builder: (context, _) {
-          final requests = adoptionProvider.requests;
+          final requests = adoptionProvider.allRequests;
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [

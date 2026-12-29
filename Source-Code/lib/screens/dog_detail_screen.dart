@@ -221,9 +221,14 @@ class _DogDetailScreenState extends State<DogDetailScreen> {
                 ),
                 const SizedBox(height: 24),
                 ListenableBuilder(
-                  listenable: widget.dogProvider,
+                  listenable: Listenable.merge([
+                    widget.dogProvider,
+                    widget.adoptionProvider,
+                  ]),
                   builder: (context, _) {
                     final fav = widget.dogProvider.isFavorite(dog.id);
+                    final hasActiveRequest = widget.adoptionProvider
+                        .hasActiveRequestForDog(dog.id);
                     return Row(
                       children: [
                         Expanded(
@@ -242,11 +247,16 @@ class _DogDetailScreenState extends State<DogDetailScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed:
-                                dog.isAvailable ? () => _adoptNow(context) : null,
+                            onPressed: dog.isAvailable && !hasActiveRequest
+                                ? () => _adoptNow(context)
+                                : null,
                             icon: const Icon(Icons.volunteer_activism),
                             label: Text(
-                              dog.isAvailable ? 'Adopt Now' : 'Adopted',
+                              !dog.isAvailable
+                                  ? 'Adopted'
+                                  : hasActiveRequest
+                                      ? 'Request Active'
+                                      : 'Adopt Now',
                             ),
                           ),
                         ),

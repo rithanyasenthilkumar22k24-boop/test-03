@@ -41,10 +41,14 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
     _authProvider.addListener(_onAuthChanged);
     _authProvider.restoreSession().then((_) => _onAuthChanged());
     _dogProvider.loadDogs();
+    _adoptionProvider.loadRequests();
   }
 
   void _onAuthChanged() {
-    _dogProvider.syncForUser(_authProvider.currentUser?.id);
+    final userId = _authProvider.currentUser?.id;
+    _dogProvider.syncForUser(userId);
+    _adoptionProvider.setActiveUser(userId);
+    _adoptionProvider.loadRequests();
   }
 
   @override

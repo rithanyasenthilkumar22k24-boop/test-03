@@ -320,6 +320,15 @@ void main() {
       find.text('Adoption application submitted for Buddy'),
       findsOneWidget,
     );
+    expect(find.text('Request Active'), findsOneWidget);
+
+    // Navigate back and verify request history + status in Requests tab
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Requests').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Buddy • REQ-'), findsOneWidget);
+    expect(find.text('Pending'), findsWidgets);
   });
 
   testWidgets('Favorites are stored per user and persist across sign out and sign in',

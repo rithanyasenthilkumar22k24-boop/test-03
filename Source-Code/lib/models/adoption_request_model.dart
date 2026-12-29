@@ -35,21 +35,37 @@ class AdoptionRequestModel {
   final DateTime createdAt;
   final AdoptionStatus status;
 
-  AdoptionRequestModel copyWith({AdoptionStatus? status}) {
+  AdoptionRequestModel copyWith({
+    String? id,
+    String? dogId,
+    String? dogName,
+    String? applicantName,
+    String? applicantEmail,
+    String? applicantPhone,
+    String? applicantAddress,
+    String? livingEnvironment,
+    String? previousPetExperience,
+    String? reasonForAdoption,
+    String? userId,
+    String? notes,
+    DateTime? createdAt,
+    AdoptionStatus? status,
+  }) {
     return AdoptionRequestModel(
-      id: id,
-      dogId: dogId,
-      dogName: dogName,
-      applicantName: applicantName,
-      applicantEmail: applicantEmail,
-      applicantPhone: applicantPhone,
-      applicantAddress: applicantAddress,
-      livingEnvironment: livingEnvironment,
-      previousPetExperience: previousPetExperience,
-      reasonForAdoption: reasonForAdoption,
-      userId: userId,
-      notes: notes,
-      createdAt: createdAt,
+      id: id ?? this.id,
+      dogId: dogId ?? this.dogId,
+      dogName: dogName ?? this.dogName,
+      applicantName: applicantName ?? this.applicantName,
+      applicantEmail: applicantEmail ?? this.applicantEmail,
+      applicantPhone: applicantPhone ?? this.applicantPhone,
+      applicantAddress: applicantAddress ?? this.applicantAddress,
+      livingEnvironment: livingEnvironment ?? this.livingEnvironment,
+      previousPetExperience:
+          previousPetExperience ?? this.previousPetExperience,
+      reasonForAdoption: reasonForAdoption ?? this.reasonForAdoption,
+      userId: userId ?? this.userId,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
       status: status ?? this.status,
     );
   }

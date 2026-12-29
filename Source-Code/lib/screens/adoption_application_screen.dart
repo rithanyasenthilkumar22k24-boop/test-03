@@ -5,6 +5,7 @@ import '../models/dog_model.dart';
 import '../models/user_model.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/dog_provider.dart';
+import '../services/adoption_service.dart';
 import '../utilities/validators.dart';
 
 /// Complete adoption application form with full validation and Firestore save.
@@ -46,6 +47,7 @@ class _AdoptionApplicationScreenState extends State<AdoptionApplicationScreen> {
   String? _selectedDogId;
   String? _livingEnvironment;
   bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -74,6 +76,7 @@ class _AdoptionApplicationScreenState extends State<AdoptionApplicationScreen> {
   }
 
   Future<void> _submit() async {
+    setState(() => _errorMessage = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final availableDogs =
@@ -87,7 +90,7 @@ class _AdoptionApplicationScreenState extends State<AdoptionApplicationScreen> {
     try {
       await widget.adoptionProvider.submitRequest(
         AdoptionRequestModel(
-          id: 'req-${DateTime.now().millisecondsSinceEpoch}',
+          id: widget.adoptionProvider.generateRequestId(),
           dogId: selectedDog.id,
           dogName: selectedDog.name,
           applicantName: _nameController.text.trim(),
@@ -111,6 +114,8 @@ class _AdoptionApplicationScreenState extends State<AdoptionApplicationScreen> {
         ),
       );
       Navigator.of(context).pop(true);
+    } on DuplicateRequestException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -133,6 +138,23 @@ class _AdoptionApplicationScreenState extends State<AdoptionApplicationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_errorMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _errorMessage!,
+                        style: TextStyle(
+                          color:
+                              Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   DropdownButtonFormField<String>(
                     initialValue: availableDogs.any((d) => d.id == _selectedDogId)
                         ? _selectedDogId

@@ -17,9 +17,9 @@ class AdminService {
 
   void removeDog(String dogId) => dogProvider.removeDog(dogId);
 
-  void approveRequest(String requestId) =>
+  Future<void> approveRequest(String requestId) =>
       adoptionProvider.updateStatus(requestId, AdoptionStatus.approved);
 
-  void rejectRequest(String requestId) =>
+  Future<void> rejectRequest(String requestId) =>
       adoptionProvider.updateStatus(requestId, AdoptionStatus.rejected);
 }
