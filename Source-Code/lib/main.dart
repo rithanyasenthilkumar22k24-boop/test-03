@@ -92,6 +92,7 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
             AppRoutes.admin: (_) => AdminDashboardScreen(
                   dogProvider: _dogProvider,
                   adoptionProvider: _adoptionProvider,
+                  authProvider: _authProvider,
                 ),
           },
         );

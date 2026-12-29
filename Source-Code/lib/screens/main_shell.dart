@@ -89,8 +89,15 @@ class _MainShellState extends State<MainShell> {
               IconButton(
                 tooltip: 'Admin Dashboard',
                 icon: const Icon(Icons.admin_panel_settings_outlined),
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.admin),
+                onPressed: widget.authProvider.isAdmin
+                    ? () => Navigator.of(context).pushNamed(AppRoutes.admin)
+                    : () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Administrator access required.',
+                            ),
+                          ),
+                        ),
               ),
               const SizedBox(width: 8),
             ],

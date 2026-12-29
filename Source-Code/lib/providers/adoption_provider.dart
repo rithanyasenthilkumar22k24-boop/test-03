@@ -42,6 +42,11 @@ class AdoptionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loadAllRequests() async {
+    await _adoptionService.loadAllRequests();
+    notifyListeners();
+  }
+
   Future<void> submitRequest(AdoptionRequestModel request) async {
     await _adoptionService.submitRequest(request);
     notifyListeners();

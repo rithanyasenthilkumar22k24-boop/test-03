@@ -211,6 +211,11 @@ class DogProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateDog(DogModel dog) async {
+    await _dogService.updateDog(dog);
+    notifyListeners();
+  }
+
   Future<void> removeDog(String dogId) async {
     await _dogService.removeDog(dogId);
     _favoriteIds.remove(dogId);

@@ -60,14 +60,14 @@ class AuthService {
       final fbUser = FirebaseAuth.instance.currentUser;
       if (fbUser != null) {
         final email = fbUser.email ?? '';
-        _currentUser = UserModel(
+        final fallback = UserModel(
           id: fbUser.uid,
           name: fbUser.displayName?.isNotEmpty == true
               ? fbUser.displayName!
               : email.split('@').first,
           email: email,
-          isAdmin: email.toLowerCase().contains('admin'),
         );
+        _currentUser = await _profileService.fetchProfile(fallback);
       }
     }
     return _currentUser;
@@ -87,14 +87,14 @@ class AuthService {
           password: password,
         );
         final fbUser = credential.user;
-        _currentUser = UserModel(
+        final fallback = UserModel(
           id: fbUser?.uid ?? 'firebase-user',
           name: fbUser?.displayName?.isNotEmpty == true
               ? fbUser!.displayName!
               : normalizedEmail.split('@').first,
           email: fbUser?.email ?? normalizedEmail,
-          isAdmin: normalizedEmail.contains('admin'),
         );
+        _currentUser = await _profileService.fetchProfile(fallback);
         return _currentUser!;
       } on FirebaseAuthException catch (e) {
         throw AuthException(_mapFirebaseError(e));
@@ -132,7 +132,7 @@ class AuthService {
           name: trimmedName,
           email: normalizedEmail,
           phone: trimmedPhone,
-          isAdmin: normalizedEmail.contains('admin'),
+          isAdmin: false,
         );
         return _currentUser!;
       } on FirebaseAuthException catch (e) {

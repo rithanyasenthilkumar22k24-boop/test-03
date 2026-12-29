@@ -13,12 +13,28 @@ class AdminService {
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
 
-  void addDog(DogModel dog) => dogProvider.addDog(dog);
+  Future<void> addDog(DogModel dog) => dogProvider.addDog(dog);
 
-  void removeDog(String dogId) => dogProvider.removeDog(dogId);
+  Future<void> updateDog(DogModel dog) => dogProvider.updateDog(dog);
 
-  Future<void> approveRequest(String requestId) =>
-      adoptionProvider.updateStatus(requestId, AdoptionStatus.approved);
+  Future<void> removeDog(String dogId) => dogProvider.removeDog(dogId);
+
+  Future<void> approveRequest(String requestId) async {
+    await adoptionProvider.updateStatus(
+      requestId,
+      AdoptionStatus.approved,
+    );
+    final request = adoptionProvider.allRequests
+        .where((item) => item.id == requestId)
+        .firstOrNull;
+    if (request == null) return;
+    final dog = dogProvider.allDogs
+        .where((item) => item.id == request.dogId)
+        .firstOrNull;
+    if (dog != null) {
+      await dogProvider.updateDog(dog.copyWith(isAdopted: true));
+    }
+  }
 
   Future<void> rejectRequest(String requestId) =>
       adoptionProvider.updateStatus(requestId, AdoptionStatus.rejected);

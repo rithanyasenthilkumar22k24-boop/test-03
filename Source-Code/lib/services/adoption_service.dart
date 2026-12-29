@@ -111,6 +111,21 @@ class AdoptionService {
     _requests.insert(0, stored);
   }
 
+  Future<List<AdoptionRequestModel>> loadAllRequests() async {
+    if (FirebaseConfig.isInitialized) {
+      final snapshot = await FirebaseFirestore.instance
+          .collection(FirebaseConfig.adoptionRequestsCollection)
+          .get();
+      _requests
+        ..clear()
+        ..addAll(
+          snapshot.docs
+              .map((doc) => AdoptionRequestModel.fromMap(doc.data(), doc.id)),
+        );
+    }
+    return List.unmodifiable(_requests);
+  }
+
   Future<void> updateStatus(String requestId, AdoptionStatus status) async {
     if (FirebaseConfig.isInitialized) {
       await FirebaseFirestore.instance

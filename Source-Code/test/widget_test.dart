@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No adoption requests'), findsOneWidget);
 
-    // Requests -> Profile tab -> Settings -> Admin Dashboard
+    // Requests -> Profile tab -> Settings -> protected Admin Dashboard
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('Guest Adopter'), findsOneWidget);
@@ -53,7 +53,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Admin Dashboard'));
     await tester.pumpAndSettle();
-    expect(find.text('Admin Dashboard'), findsOneWidget);
+    expect(find.text('Administrator access required.'), findsOneWidget);
   });
 
   testWidgets('User registration validates fields, toggles visibility, and registers',
@@ -329,6 +329,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Buddy • REQ-'), findsOneWidget);
     expect(find.text('Pending'), findsWidgets);
+  });
+
+  testWidgets('Administrator can open the secure dashboard',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'admin@furryadopt.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'admin123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Admin Dashboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Statistics'), findsOneWidget);
+    expect(find.text('Dogs'), findsWidgets);
+    expect(find.text('Requests'), findsWidgets);
   });
 
   testWidgets('Favorites are stored per user and persist across sign out and sign in',
