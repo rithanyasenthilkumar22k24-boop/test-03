@@ -89,6 +89,10 @@ class ProfileScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () async {
                       await authProvider.signOut();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Signed out')),
+                      );
                     },
                     icon: const Icon(Icons.logout),
                     label: const Text('Sign Out'),

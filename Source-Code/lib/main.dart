@@ -35,6 +35,12 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
   final _authProvider = AuthProvider();
   final _themeProvider = ThemeProvider();
 
+  @override
+  void initState() {
+    super.initState();
+    _authProvider.restoreSession();
+  }
+
   MainShell _buildShell(int initialIndex) => MainShell(
         dogProvider: _dogProvider,
         adoptionProvider: _adoptionProvider,

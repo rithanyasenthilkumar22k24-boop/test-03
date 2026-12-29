@@ -13,13 +13,59 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Handles user authentication and session state with Firebase Authentication
-/// and an offline/local fallback when Firebase is not configured.
+class _LocalAccount {
+  const _LocalAccount({required this.user, required this.password});
+
+  final UserModel user;
+  final String password;
+}
+
+/// Handles user authentication, password reset, and session management with
+/// Firebase Authentication and a local fallback when Firebase is unconfigured.
 class AuthService {
   UserModel? _currentUser;
-  final Map<String, UserModel> _localUsers = {};
+  final Map<String, _LocalAccount> _localAccounts = {
+    'demo@furryadopt.com': const _LocalAccount(
+      user: UserModel(
+        id: 'demo-user',
+        name: 'Demo Adopter',
+        email: 'demo@furryadopt.com',
+        phone: '+1 555 010 1234',
+      ),
+      password: 'password123',
+    ),
+    'admin@furryadopt.com': const _LocalAccount(
+      user: UserModel(
+        id: 'admin-user',
+        name: 'Shelter Admin',
+        email: 'admin@furryadopt.com',
+        phone: '+1 555 010 9999',
+        isAdmin: true,
+      ),
+      password: 'admin123',
+    ),
+  };
 
   UserModel? get currentUser => _currentUser;
+
+  /// Restores an active Firebase Auth session if available.
+  Future<UserModel?> restoreSession() async {
+    if (FirebaseConfig.isInitialized) {
+      final fbUser = FirebaseAuth.instance.currentUser;
+      if (fbUser != null) {
+        final email = fbUser.email ?? '';
+        _currentUser = UserModel(
+          id: fbUser.uid,
+          name: fbUser.displayName?.isNotEmpty == true
+              ? fbUser.displayName!
+              : email.split('@').first,
+          email: email,
+          isAdmin: email.toLowerCase().contains('admin'),
+        );
+      }
+    }
+    return _currentUser;
+  }
 
   Future<UserModel> signIn({
     required String email,
@@ -49,14 +95,11 @@ class AuthService {
       }
     }
 
-    final existing = _localUsers[normalizedEmail];
-    _currentUser = existing ??
-        UserModel(
-          id: 'local-user',
-          name: normalizedEmail.split('@').first,
-          email: normalizedEmail,
-          isAdmin: normalizedEmail.contains('admin'),
-        );
+    final account = _localAccounts[normalizedEmail];
+    if (account == null || account.password != password) {
+      throw const AuthException('Invalid email or password.');
+    }
+    _currentUser = account.user;
     return _currentUser!;
   }
 
@@ -91,7 +134,7 @@ class AuthService {
       }
     }
 
-    if (_localUsers.containsKey(normalizedEmail)) {
+    if (_localAccounts.containsKey(normalizedEmail)) {
       throw const AuthException('An account with this email already exists.');
     }
 
@@ -102,9 +145,27 @@ class AuthService {
       phone: trimmedPhone,
       isAdmin: normalizedEmail.contains('admin'),
     );
-    _localUsers[normalizedEmail] = user;
+    _localAccounts[normalizedEmail] =
+        _LocalAccount(user: user, password: password);
     _currentUser = user;
     return user;
+  }
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (FirebaseConfig.isInitialized) {
+      try {
+        await FirebaseAuth.instance
+            .sendPasswordResetEmail(email: normalizedEmail);
+        return;
+      } on FirebaseAuthException catch (e) {
+        throw AuthException(_mapFirebaseError(e));
+      }
+    }
+
+    if (!_localAccounts.containsKey(normalizedEmail)) {
+      throw const AuthException('No account found with this email.');
+    }
   }
 
   Future<void> signOut() async {
@@ -126,6 +187,10 @@ class AuthService {
       case 'wrong-password':
       case 'invalid-credential':
         return 'Invalid email or password.';
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please try again later.';
       case 'network-request-failed':
         return 'Network error. Please check your connection and try again.';
       default:

@@ -63,7 +63,6 @@ void main() {
     await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
 
-    // Trigger validation errors on empty submit
     await tester.tap(find.widgetWithText(FilledButton, 'Register'));
     await tester.pumpAndSettle();
     expect(find.text('Full name is required'), findsOneWidget);
@@ -72,12 +71,10 @@ void main() {
     expect(find.text('Password is required'), findsOneWidget);
     expect(find.text('Please confirm your password'), findsOneWidget);
 
-    // Toggle password visibility
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
     expect(find.byTooltip('Hide password'), findsOneWidget);
 
-    // Fill valid registration details with mismatched confirm password first
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Full Name'),
       'Alex Morgan',
@@ -103,7 +100,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Passwords do not match'), findsOneWidget);
 
-    // Fix confirm password and submit
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Confirm Password'),
       'secret123',
@@ -111,12 +107,61 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Register'));
     await tester.pumpAndSettle();
 
-    // Verify navigation to Home and registered profile details
     expect(find.text('Find Your Loyal Companion'), findsOneWidget);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('Alex Morgan'), findsOneWidget);
     expect(find.text('alex@example.com'), findsOneWidget);
     expect(find.text('+1 555 234 5678'), findsOneWidget);
+  });
+
+  testWidgets('Login handles failed credentials, forgot password, login, and logout',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    // Unsuccessful login with wrong password
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'demo@furryadopt.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'wrongpass',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid email or password.'), findsOneWidget);
+
+    // Forgot password flow
+    await tester.tap(find.text('Forgot Password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset Password'), findsOneWidget);
+    await tester.tap(find.text('Send Reset Link'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Password reset email sent to demo@furryadopt.com'),
+      findsOneWidget,
+    );
+
+    // Successful login
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'password123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find Your Loyal Companion'), findsOneWidget);
+
+    // Verify Profile shows signed-in user and Logout clears session
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Demo Adopter'), findsOneWidget);
+
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Guest Adopter'), findsOneWidget);
   });
 }
