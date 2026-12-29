@@ -275,4 +275,68 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('Favorites are stored per user and persist across sign out and sign in',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    // Sign in as demo user
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'demo@furryadopt.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'password123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    await tester.pumpAndSettle();
+
+    // Add Buddy to Favorites
+    await tester.tap(find.text('Explore').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add favorite').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Favorites').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Buddy'), findsOneWidget);
+
+    // Sign out -> Guest has no favorites
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Favorites').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No favorites yet'), findsOneWidget);
+
+    // Sign back in as demo user -> Buddy favorite is restored
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'demo@furryadopt.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'password123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Favorites').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Buddy'), findsOneWidget);
+
+    // Remove favorite
+    await tester.tap(find.byTooltip('Remove favorite').first);
+    await tester.pumpAndSettle();
+    expect(find.text('No favorites yet'), findsOneWidget);
+  });
 }

@@ -25,6 +25,11 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && request.resource.data.isAdmin == resource.data.isAdmin;
       allow delete: if false;
+
+      // Per-user favorites subcollection synced across Android and Web.
+      match /favorites/{dogId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     // Public catalog read; admin-only writes.

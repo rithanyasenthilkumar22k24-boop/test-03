@@ -38,8 +38,20 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
   @override
   void initState() {
     super.initState();
-    _authProvider.restoreSession();
+    _authProvider.addListener(_onAuthChanged);
+    _authProvider.restoreSession().then((_) => _onAuthChanged());
     _dogProvider.loadDogs();
+  }
+
+  void _onAuthChanged() {
+    _dogProvider.syncForUser(_authProvider.currentUser?.id);
+  }
+
+  @override
+  void dispose() {
+    _authProvider.removeListener(_onAuthChanged);
+    _dogProvider.dispose();
+    super.dispose();
   }
 
   MainShell _buildShell(int initialIndex) => MainShell(

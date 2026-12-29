@@ -1,16 +1,25 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/dog_model.dart';
 import '../services/dog_service.dart';
+import '../services/favorites_service.dart';
 
 /// State holder for Firestore dog listings, search, multi-criteria filters,
-/// loading state, and favorites.
+/// loading state, and per-user synced favorites.
 class DogProvider extends ChangeNotifier {
-  DogProvider({DogService? dogService})
-      : _dogService = dogService ?? DogService();
+  DogProvider({
+    DogService? dogService,
+    FavoritesService? favoritesService,
+  })  : _dogService = dogService ?? DogService(),
+        _favoritesService = favoritesService ?? FavoritesService();
 
   final DogService _dogService;
-  final Set<String> _favoriteIds = {};
+  final FavoritesService _favoritesService;
+  Set<String> _favoriteIds = {};
+  String _activeUserId = 'guest';
+  StreamSubscription<Set<String>>? _favoritesSub;
   String _searchQuery = '';
   String _selectedSize = 'All';
   String _selectedAgeRange = 'All';
@@ -106,13 +115,55 @@ class DogProvider extends ChangeNotifier {
     }
   }
 
-  void toggleFavorite(String dogId) {
-    if (_favoriteIds.contains(dogId)) {
+  Future<void> syncForUser(String? userId) async {
+    final nextUserId =
+        (userId != null && userId.isNotEmpty) ? userId : 'guest';
+    if (nextUserId == _activeUserId && _favoritesSub != null) return;
+
+    _activeUserId = nextUserId;
+    if (!_favoritesService.usesFirestore(_activeUserId)) {
+      _favoriteIds = _favoritesService.getLocalFavorites(_activeUserId);
+      notifyListeners();
+      await _favoritesSub?.cancel();
+      _favoritesSub = null;
+      return;
+    }
+
+    _favoriteIds = {};
+    notifyListeners();
+
+    await _favoritesSub?.cancel();
+    _favoriteIds = await _favoritesService.loadFavorites(_activeUserId);
+    notifyListeners();
+
+    _favoritesSub = _favoritesService
+        .watchFavorites(_activeUserId)
+        .listen((syncedIds) {
+      _favoriteIds = syncedIds;
+      notifyListeners();
+    });
+  }
+
+  Future<void> toggleFavorite(String dogId) async {
+    final wasFavorite = _favoriteIds.contains(dogId);
+    if (wasFavorite) {
       _favoriteIds.remove(dogId);
     } else {
       _favoriteIds.add(dogId);
     }
     notifyListeners();
+
+    if (wasFavorite) {
+      await _favoritesService.removeFavorite(_activeUserId, dogId);
+    } else {
+      await _favoritesService.addFavorite(_activeUserId, dogId);
+    }
+  }
+
+  @override
+  void dispose() {
+    _favoritesSub?.cancel();
+    super.dispose();
   }
 
   void setSearchQuery(String query) {
