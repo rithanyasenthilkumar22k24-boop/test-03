@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
+import '../providers/notification_provider.dart';
 import '../utilities/app_constants.dart';
 import '../utilities/app_routes.dart';
 import 'explore_dogs_screen.dart';
@@ -19,12 +20,14 @@ class MainShell extends StatefulWidget {
     required this.dogProvider,
     required this.adoptionProvider,
     required this.authProvider,
+    this.notificationProvider,
     this.initialIndex = 0,
   });
 
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
   final AuthProvider authProvider;
+  final NotificationProvider? notificationProvider;
   final int initialIndex;
 
   @override
@@ -88,6 +91,23 @@ class _MainShellState extends State<MainShell> {
               ],
             ),
             actions: [
+              if (widget.notificationProvider != null)
+                ListenableBuilder(
+                  listenable: widget.notificationProvider!,
+                  builder: (context, _) {
+                    final unread = widget.notificationProvider!.unreadCount;
+                    return IconButton(
+                      tooltip: 'Notifications',
+                      onPressed: () => Navigator.of(context)
+                          .pushNamed(AppRoutes.notifications),
+                      icon: Badge(
+                        isLabelVisible: unread > 0,
+                        label: Text('$unread'),
+                        child: const Icon(Icons.notifications_outlined),
+                      ),
+                    );
+                  },
+                ),
               IconButton(
                 tooltip: 'Settings',
                 icon: const Icon(Icons.settings_outlined),

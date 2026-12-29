@@ -1,19 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../providers/notification_provider.dart';
 import '../providers/theme_provider.dart';
 
 /// Application settings screen for theme mode and notification preferences.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.themeProvider});
+  const SettingsScreen({
+    super.key,
+    required this.themeProvider,
+    this.notificationProvider,
+  });
 
   final ThemeProvider themeProvider;
+  final NotificationProvider? notificationProvider;
 
   @override
   Widget build(BuildContext context) {
+    final listenables = <Listenable>[
+      themeProvider,
+      ?notificationProvider,
+    ];
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListenableBuilder(
-        listenable: themeProvider,
+        listenable: Listenable.merge(listenables),
         builder: (context, _) {
           return Center(
             child: ConstrainedBox(
@@ -56,13 +67,37 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Card(
-                    child: SwitchListTile(
-                      title: const Text('Adoption Status Notifications'),
-                      subtitle: const Text(
-                        'Receive updates when request statuses change',
-                      ),
-                      value: themeProvider.notificationsEnabled,
-                      onChanged: themeProvider.setNotificationsEnabled,
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          title: const Text('Adoption Status Notifications'),
+                          subtitle: const Text(
+                            'Receive updates when request statuses change',
+                          ),
+                          value: themeProvider.notificationsEnabled,
+                          onChanged: (enabled) {
+                            themeProvider.setNotificationsEnabled(enabled);
+                            notificationProvider?.setEnabled(enabled);
+                          },
+                        ),
+                        if (notificationProvider != null) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.notifications_active_outlined),
+                            title: const Text('Notification Permission'),
+                            subtitle: Text(
+                              'Status: ${notificationProvider!.permissionLabel}',
+                            ),
+                            trailing: OutlinedButton(
+                              onPressed: () async {
+                                await notificationProvider!
+                                    .requestNotificationPermission();
+                              },
+                              child: const Text('Allow'),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

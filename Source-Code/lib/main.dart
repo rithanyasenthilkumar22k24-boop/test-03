@@ -7,8 +7,10 @@ import 'firebase/firebase_config.dart';
 import 'providers/adoption_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/dog_provider.dart';
+import 'providers/notification_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/main_shell.dart';
+import 'screens/notifications_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'utilities/app_constants.dart';
@@ -34,14 +36,17 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
   final _adoptionProvider = AdoptionProvider();
   final _authProvider = AuthProvider();
   final _themeProvider = ThemeProvider();
+  final _notificationProvider = NotificationProvider();
 
   @override
   void initState() {
     super.initState();
+    _adoptionProvider.attachNotificationProvider(_notificationProvider);
     _authProvider.addListener(_onAuthChanged);
     _authProvider.restoreSession().then((_) => _onAuthChanged());
     _dogProvider.loadDogs();
     _adoptionProvider.loadRequests();
+    _notificationProvider.syncForUser(_authProvider.currentUser?.id);
   }
 
   void _onAuthChanged() {
@@ -49,12 +54,14 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
     _dogProvider.syncForUser(userId);
     _adoptionProvider.setActiveUser(userId);
     _adoptionProvider.loadRequests();
+    _notificationProvider.syncForUser(userId);
   }
 
   @override
   void dispose() {
     _authProvider.removeListener(_onAuthChanged);
     _dogProvider.dispose();
+    _notificationProvider.dispose();
     super.dispose();
   }
 
@@ -62,6 +69,7 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
         dogProvider: _dogProvider,
         adoptionProvider: _adoptionProvider,
         authProvider: _authProvider,
+        notificationProvider: _notificationProvider,
         initialIndex: initialIndex,
       );
 
@@ -87,8 +95,13 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
             AppRoutes.favorites: (_) => _buildShell(2),
             AppRoutes.requests: (_) => _buildShell(3),
             AppRoutes.profile: (_) => _buildShell(4),
-            AppRoutes.settings: (_) =>
-                SettingsScreen(themeProvider: _themeProvider),
+            AppRoutes.settings: (_) => SettingsScreen(
+                  themeProvider: _themeProvider,
+                  notificationProvider: _notificationProvider,
+                ),
+            AppRoutes.notifications: (_) => NotificationsScreen(
+                  notificationProvider: _notificationProvider,
+                ),
             AppRoutes.admin: (_) => AdminDashboardScreen(
                   dogProvider: _dogProvider,
                   adoptionProvider: _adoptionProvider,

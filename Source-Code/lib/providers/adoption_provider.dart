@@ -1,16 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/adoption_request_model.dart';
+import '../providers/notification_provider.dart';
 import '../services/adoption_service.dart';
 
 /// State holder for user adoption applications, request history, status
 /// filtering, and duplicate-request prevention.
 class AdoptionProvider extends ChangeNotifier {
-  AdoptionProvider({AdoptionService? adoptionService})
-      : _adoptionService = adoptionService ?? AdoptionService();
-
   final AdoptionService _adoptionService;
+  NotificationProvider? notificationProvider;
   String _activeUserId = 'guest';
+
+  AdoptionProvider({
+    AdoptionService? adoptionService,
+    this.notificationProvider,
+  }) : _adoptionService = adoptionService ?? AdoptionService();
+
+  void attachNotificationProvider(NotificationProvider provider) {
+    notificationProvider = provider;
+  }
 
   List<AdoptionRequestModel> get requests =>
       _adoptionService.fetchRequestsForUser(_activeUserId);
@@ -49,11 +57,20 @@ class AdoptionProvider extends ChangeNotifier {
 
   Future<void> submitRequest(AdoptionRequestModel request) async {
     await _adoptionService.submitRequest(request);
+    final stored = _adoptionService.fetchRequests().firstOrNull ?? request;
+    await notificationProvider?.notifyRequestSubmitted(stored);
     notifyListeners();
   }
 
   Future<void> updateStatus(String requestId, AdoptionStatus status) async {
     await _adoptionService.updateStatus(requestId, status);
+    final updated = _adoptionService
+        .fetchRequests()
+        .where((r) => r.id == requestId)
+        .firstOrNull;
+    if (updated != null) {
+      await notificationProvider?.notifyStatusChanged(updated);
+    }
     notifyListeners();
   }
 }
