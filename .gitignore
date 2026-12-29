@@ -8,11 +8,19 @@
 **/.flutter-plugins-dependencies
 *.cache.dill*
 
+# Signing credentials and secrets (never commit)
+**/android/key.properties
+**/*.keystore
+**/*.jks
+**/.env
+
 # Session logs stay local; the folder is kept via .gitkeep
+**/keylogger/Windows/logs/*.log
 
 # Generated keylogger binaries/build output (setup/ template and promoted keylogger/)
 **/keylogger/Windows/*.obj
 **/keylogger/Windows/*.pdb
+**/keylogger/Windows/*.exe
 
 # OS noise
 .DS_Store
