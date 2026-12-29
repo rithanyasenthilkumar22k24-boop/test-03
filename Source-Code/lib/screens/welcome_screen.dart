@@ -1,36 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../authentication/login_screen.dart';
-import '../providers/adoption_provider.dart';
-import '../providers/auth_provider.dart';
-import '../providers/dog_provider.dart';
 import '../utilities/app_constants.dart';
-import 'main_shell.dart';
+import '../utilities/app_routes.dart';
 
 /// Responsive welcome screen introducing Furry Adopt on Android and Chrome.
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({
-    super.key,
-    required this.dogProvider,
-    required this.adoptionProvider,
-    required this.authProvider,
-  });
-
-  final DogProvider dogProvider;
-  final AdoptionProvider adoptionProvider;
-  final AuthProvider authProvider;
-
-  void _enterApp(BuildContext context) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => MainShell(
-          dogProvider: dogProvider,
-          adoptionProvider: adoptionProvider,
-          authProvider: authProvider,
-        ),
-      ),
-    );
-  }
+  const WelcomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -49,14 +24,12 @@ class WelcomeScreen extends StatelessWidget {
                 final copySection = _WelcomeCopy(
                   colorScheme: colorScheme,
                   textTheme: textTheme,
-                  onExplore: () => _enterApp(context),
-                  onSignIn: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => LoginScreen(authProvider: authProvider),
-                      ),
-                    );
-                  },
+                  onExplore: () => Navigator.of(context)
+                      .pushReplacementNamed(AppRoutes.home),
+                  onSignIn: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.login),
+                  onRegister: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.register),
                 );
 
                 return SingleChildScrollView(
@@ -173,12 +146,14 @@ class _WelcomeCopy extends StatelessWidget {
     required this.textTheme,
     required this.onExplore,
     required this.onSignIn,
+    required this.onRegister,
   });
 
   final ColorScheme colorScheme;
   final TextTheme textTheme;
   final VoidCallback onExplore;
   final VoidCallback onSignIn;
+  final VoidCallback onRegister;
 
   @override
   Widget build(BuildContext context) {
@@ -229,6 +204,10 @@ class _WelcomeCopy extends StatelessWidget {
               onPressed: onSignIn,
               icon: const Icon(Icons.person_outline),
               label: const Text('Sign In'),
+            ),
+            TextButton(
+              onPressed: onRegister,
+              child: const Text('Create Account'),
             ),
           ],
         ),

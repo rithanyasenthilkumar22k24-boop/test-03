@@ -3,21 +3,22 @@ import 'package:material_ui/material_ui.dart';
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/dog_provider.dart';
-import '../utilities/app_constants.dart';
+import '../utilities/app_routes.dart';
 import '../widgets/dog_card.dart';
-import '../widgets/empty_state_widget.dart';
 import 'dog_detail_screen.dart';
 
-/// Responsive browse screen with hero banner, search, size filters, and grid.
+/// Home overview dashboard with featured dogs and quick navigation actions.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.dogProvider,
     required this.adoptionProvider,
+    required this.onSelectTab,
   });
 
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
+  final ValueChanged<int> onSelectTab;
 
   @override
   Widget build(BuildContext context) {
@@ -25,149 +26,125 @@ class HomeScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return ListenableBuilder(
-      listenable: dogProvider,
+      listenable: Listenable.merge([dogProvider, adoptionProvider]),
       builder: (context, _) {
-        final dogs = dogProvider.filteredDogs;
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final crossAxisCount = width >= 1050
-                ? 3
-                : width >= 640
-                    ? 2
-                    : 1;
-
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            colorScheme.primaryContainer,
-                            colorScheme.secondaryContainer.withValues(
-                              alpha: 0.75,
-                            ),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Find Your Loyal Companion',
-                                  style: textTheme.titleLarge,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${dogs.length} loving dogs ready for adoption',
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: colorScheme.surface,
-                            child: Icon(
-                              Icons.pets,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+        final featured = dogProvider.allDogs.take(2).toList();
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    colorScheme.primaryContainer,
+                    colorScheme.secondaryContainer.withValues(alpha: 0.8),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: TextField(
-                      onChanged: dogProvider.setSearchQuery,
-                      decoration: const InputDecoration(
-                        hintText: 'Search by dog name or breed...',
-                        prefixIcon: Icon(Icons.search),
-                      ),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Find Your Loyal Companion',
+                    style: textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${dogProvider.allDogs.length} dogs available • '
+                    '${dogProvider.favoriteIds.length} favorites • '
+                    '${adoptionProvider.requests.length} requests',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: () => onSelectTab(1),
+                    icon: const Icon(Icons.explore),
+                    label: const Text('Explore Dogs'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('Quick Navigation', style: textTheme.titleMedium),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.explore, size: 18),
+                  label: const Text('Explore Dogs'),
+                  onPressed: () => onSelectTab(1),
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 46,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: AppConstants.dogSizes.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final size = AppConstants.dogSizes[index];
-                        return FilterChip(
-                          label: Text(size),
-                          selected: dogProvider.selectedSize == size,
-                          onSelected: (_) => dogProvider.setSelectedSize(size),
-                        );
-                      },
-                    ),
-                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.favorite_outline, size: 18),
+                  label: const Text('Favorites'),
+                  onPressed: () => onSelectTab(2),
                 ),
-                if (dogs.isEmpty)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: EmptyStateWidget(
-                      icon: Icons.pets,
-                      title: 'No dogs found',
-                      subtitle: 'Try adjusting your search or size filter.',
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.all(16),
-                    sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        mainAxisSpacing: 14,
-                        crossAxisSpacing: 14,
-                        mainAxisExtent: 236,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final DogModel dog = dogs[index];
-                          return DogCard(
-                            dog: dog,
-                            isFavorite: dogProvider.isFavorite(dog.id),
-                            onFavoriteToggle: () =>
-                                dogProvider.toggleFavorite(dog.id),
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => DogDetailScreen(
-                                    dog: dog,
-                                    dogProvider: dogProvider,
-                                    adoptionProvider: adoptionProvider,
-                                  ),
-                                ),
-                              );
-                            },
-                          );
-                        },
-                        childCount: dogs.length,
-                      ),
-                    ),
-                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.assignment_outlined, size: 18),
+                  label: const Text('Adoption Requests'),
+                  onPressed: () => onSelectTab(3),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.person_outline, size: 18),
+                  label: const Text('Profile'),
+                  onPressed: () => onSelectTab(4),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.settings_outlined, size: 18),
+                  label: const Text('Settings'),
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.settings),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+                  label: const Text('Admin Dashboard'),
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.admin),
+                ),
               ],
-            );
-          },
+            ),
+            const SizedBox(height: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Featured Dogs', style: textTheme.titleMedium),
+                TextButton(
+                  onPressed: () => onSelectTab(1),
+                  child: const Text('See All'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...featured.map(
+              (DogModel dog) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: DogCard(
+                  dog: dog,
+                  isFavorite: dogProvider.isFavorite(dog.id),
+                  onFavoriteToggle: () => dogProvider.toggleFavorite(dog.id),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DogDetailScreen(
+                          dog: dog,
+                          dogProvider: dogProvider,
+                          adoptionProvider: adoptionProvider,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         );
       },
     );

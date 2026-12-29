@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../admin/admin_dashboard_screen.dart';
-import '../authentication/login_screen.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
 import '../utilities/app_constants.dart';
+import '../utilities/app_routes.dart';
+import 'explore_dogs_screen.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'profile_screen.dart';
 import 'requests_screen.dart';
 
 /// Top-level responsive navigation shell adapting between Android mobile
@@ -18,23 +19,40 @@ class MainShell extends StatefulWidget {
     required this.dogProvider,
     required this.adoptionProvider,
     required this.authProvider,
+    this.initialIndex = 0,
   });
 
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
   final AuthProvider authProvider;
+  final int initialIndex;
 
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
-  int _selectedIndex = 0;
+  late int _selectedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
+
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
       HomeScreen(
+        dogProvider: widget.dogProvider,
+        adoptionProvider: widget.adoptionProvider,
+        onSelectTab: _selectTab,
+      ),
+      ExploreDogsScreen(
         dogProvider: widget.dogProvider,
         adoptionProvider: widget.adoptionProvider,
       ),
@@ -43,6 +61,7 @@ class _MainShellState extends State<MainShell> {
         adoptionProvider: widget.adoptionProvider,
       ),
       RequestsScreen(adoptionProvider: widget.adoptionProvider),
+      ProfileScreen(authProvider: widget.authProvider),
     ];
 
     return LayoutBuilder(
@@ -62,30 +81,16 @@ class _MainShellState extends State<MainShell> {
             ),
             actions: [
               IconButton(
-                tooltip: 'Admin Dashboard',
-                icon: const Icon(Icons.admin_panel_settings_outlined),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AdminDashboardScreen(
-                        dogProvider: widget.dogProvider,
-                        adoptionProvider: widget.adoptionProvider,
-                      ),
-                    ),
-                  );
-                },
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.settings),
               ),
               IconButton(
-                tooltip: 'Sign In',
-                icon: const Icon(Icons.person_outline),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          LoginScreen(authProvider: widget.authProvider),
-                    ),
-                  );
-                },
+                tooltip: 'Admin Dashboard',
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.admin),
               ),
               const SizedBox(width: 8),
             ],
@@ -95,14 +100,18 @@ class _MainShellState extends State<MainShell> {
               if (useRail)
                 NavigationRail(
                   selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) =>
-                      setState(() => _selectedIndex = index),
+                  onDestinationSelected: _selectTab,
                   labelType: NavigationRailLabelType.all,
                   destinations: const [
                     NavigationRailDestination(
-                      icon: Icon(Icons.pets_outlined),
-                      selectedIcon: Icon(Icons.pets),
-                      label: Text('Adopt'),
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: Text('Home'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.explore_outlined),
+                      selectedIcon: Icon(Icons.explore),
+                      label: Text('Explore'),
                     ),
                     NavigationRailDestination(
                       icon: Icon(Icons.favorite_border),
@@ -114,6 +123,11 @@ class _MainShellState extends State<MainShell> {
                       selectedIcon: Icon(Icons.assignment),
                       label: Text('Requests'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.person_outline),
+                      selectedIcon: Icon(Icons.person),
+                      label: Text('Profile'),
+                    ),
                   ],
                 ),
               Expanded(child: pages[_selectedIndex]),
@@ -123,13 +137,17 @@ class _MainShellState extends State<MainShell> {
               ? null
               : NavigationBar(
                   selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) =>
-                      setState(() => _selectedIndex = index),
+                  onDestinationSelected: _selectTab,
                   destinations: const [
                     NavigationDestination(
-                      icon: Icon(Icons.pets_outlined),
-                      selectedIcon: Icon(Icons.pets),
-                      label: 'Adopt',
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.explore_outlined),
+                      selectedIcon: Icon(Icons.explore),
+                      label: 'Explore',
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.favorite_border),
@@ -140,6 +158,11 @@ class _MainShellState extends State<MainShell> {
                       icon: Icon(Icons.assignment_outlined),
                       selectedIcon: Icon(Icons.assignment),
                       label: 'Requests',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.person_outline),
+                      selectedIcon: Icon(Icons.person),
+                      label: 'Profile',
                     ),
                   ],
                 ),

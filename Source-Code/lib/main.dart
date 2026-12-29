@@ -1,11 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'admin/admin_dashboard_screen.dart';
+import 'authentication/login_screen.dart';
+import 'authentication/register_screen.dart';
 import 'firebase/firebase_config.dart';
 import 'providers/adoption_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/dog_provider.dart';
+import 'providers/theme_provider.dart';
+import 'screens/main_shell.dart';
+import 'screens/settings_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'utilities/app_constants.dart';
+import 'utilities/app_routes.dart';
 import 'utilities/app_theme.dart';
 
 Future<void> main() async {
@@ -14,7 +21,7 @@ Future<void> main() async {
   runApp(const FurryAdoptApp());
 }
 
-/// Root widget for the Furry Adopt application.
+/// Root widget for the Furry Adopt application with centralized named routes.
 class FurryAdoptApp extends StatefulWidget {
   const FurryAdoptApp({super.key});
 
@@ -26,19 +33,46 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
   final _dogProvider = DogProvider();
   final _adoptionProvider = AdoptionProvider();
   final _authProvider = AuthProvider();
+  final _themeProvider = ThemeProvider();
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConstants.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      home: WelcomeScreen(
+  MainShell _buildShell(int initialIndex) => MainShell(
         dogProvider: _dogProvider,
         adoptionProvider: _adoptionProvider,
         authProvider: _authProvider,
-      ),
+        initialIndex: initialIndex,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _themeProvider,
+      builder: (context, _) {
+        return MaterialApp(
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: _themeProvider.themeMode,
+          initialRoute: AppRoutes.welcome,
+          routes: {
+            AppRoutes.welcome: (_) => const WelcomeScreen(),
+            AppRoutes.login: (_) => LoginScreen(authProvider: _authProvider),
+            AppRoutes.register: (_) =>
+                RegisterScreen(authProvider: _authProvider),
+            AppRoutes.home: (_) => _buildShell(0),
+            AppRoutes.explore: (_) => _buildShell(1),
+            AppRoutes.favorites: (_) => _buildShell(2),
+            AppRoutes.requests: (_) => _buildShell(3),
+            AppRoutes.profile: (_) => _buildShell(4),
+            AppRoutes.settings: (_) =>
+                SettingsScreen(themeProvider: _themeProvider),
+            AppRoutes.admin: (_) => AdminDashboardScreen(
+                  dogProvider: _dogProvider,
+                  adoptionProvider: _adoptionProvider,
+                ),
+          },
+        );
+      },
     );
   }
 }
