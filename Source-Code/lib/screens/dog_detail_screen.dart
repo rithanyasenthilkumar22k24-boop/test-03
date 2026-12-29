@@ -5,8 +5,9 @@ import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/dog_provider.dart';
 
-/// Responsive dog profile screen with attributes, health badges, and CTA.
-class DogDetailScreen extends StatelessWidget {
+/// Detailed dog profile page with multi-image carousel, vaccination and health
+/// cards, location, description, Adopt Now, and Add to Favorites buttons.
+class DogDetailScreen extends StatefulWidget {
   const DogDetailScreen({
     super.key,
     required this.dog,
@@ -18,8 +19,23 @@ class DogDetailScreen extends StatelessWidget {
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
 
-  void _submitQuickRequest(BuildContext context) {
-    adoptionProvider.submitRequest(
+  @override
+  State<DogDetailScreen> createState() => _DogDetailScreenState();
+}
+
+class _DogDetailScreenState extends State<DogDetailScreen> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _adoptNow(BuildContext context) {
+    final dog = widget.dog;
+    widget.adoptionProvider.submitRequest(
       AdoptionRequestModel(
         id: 'req-${DateTime.now().millisecondsSinceEpoch}',
         dogId: dog.id,
@@ -27,7 +43,7 @@ class DogDetailScreen extends StatelessWidget {
         applicantName: 'Guest Adopter',
         applicantEmail: 'adopter@example.com',
         applicantPhone: '555-0100',
-        notes: 'Interested in adopting ${dog.name}.',
+        notes: 'Adoption request submitted from ${dog.name} profile.',
         createdAt: DateTime.now(),
       ),
     );
@@ -38,19 +54,23 @@ class DogDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dog = widget.dog;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final imageUrls = dog.images;
+    final slideCount = imageUrls.length >= 2 ? imageUrls.length : 3;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(dog.name),
         actions: [
           ListenableBuilder(
-            listenable: dogProvider,
+            listenable: widget.dogProvider,
             builder: (context, _) {
-              final fav = dogProvider.isFavorite(dog.id);
+              final fav = widget.dogProvider.isFavorite(dog.id);
               return IconButton(
-                onPressed: () => dogProvider.toggleFavorite(dog.id),
+                tooltip: fav ? 'Remove from Favorites' : 'Add to Favorites',
+                onPressed: () => widget.dogProvider.toggleFavorite(dog.id),
                 icon: Icon(
                   fav ? Icons.favorite : Icons.favorite_border,
                   color: fav ? colorScheme.error : null,
@@ -62,40 +82,102 @@ class DogDetailScreen extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  height: 200,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        colorScheme.primaryContainer,
-                        colorScheme.secondaryContainer,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Icon(
-                    Icons.pets,
-                    size: 84,
-                    color: colorScheme.onPrimaryContainer,
+                SizedBox(
+                  height: 230,
+                  child: Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: PageView.builder(
+                          controller: _pageController,
+                          itemCount: slideCount,
+                          onPageChanged: (index) =>
+                              setState(() => _currentPage = index),
+                          itemBuilder: (context, index) {
+                            final url =
+                                index < imageUrls.length ? imageUrls[index] : '';
+                            return _GallerySlide(
+                              imageUrl: url,
+                              slideIndex: index,
+                              dogName: dog.name,
+                              colorScheme: colorScheme,
+                            );
+                          },
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 12,
+                        left: 0,
+                        right: 0,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            slideCount,
+                            (index) => Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: _currentPage == index ? 20 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: _currentPage == index
+                                    ? colorScheme.primary
+                                    : colorScheme.surface.withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text(dog.name, style: textTheme.headlineSmall),
-                const SizedBox(height: 4),
-                Text(
-                  '${dog.breed} • ${dog.location}',
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(dog.name, style: textTheme.headlineSmall),
+                          const SizedBox(height: 4),
+                          Text(
+                            dog.breed,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Chip(
+                      label: Text(dog.isAvailable ? 'Available' : 'Adopted'),
+                      backgroundColor: dog.isAvailable
+                          ? colorScheme.secondaryContainer
+                          : colorScheme.surfaceContainerHighest,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 18,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      dog.location,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -108,21 +190,34 @@ class DogDetailScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (dog.isVaccinated)
-                      const Chip(
-                        avatar: Icon(Icons.verified, size: 18),
-                        label: Text('Vaccinated'),
-                      ),
-                    if (dog.isNeutered)
-                      const Chip(
-                        avatar: Icon(Icons.health_and_safety, size: 18),
-                        label: Text('Neutered'),
-                      ),
-                  ],
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.vaccines_outlined,
+                      color: colorScheme.secondary,
+                    ),
+                    title: Text(
+                      dog.isVaccinated
+                          ? 'Vaccination Information (Up to Date)'
+                          : 'Vaccination Information (Pending)',
+                    ),
+                    subtitle: Text(dog.vaccinationInfo),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.health_and_safety_outlined,
+                      color: colorScheme.primary,
+                    ),
+                    title: Text(
+                      dog.isNeutered
+                          ? 'Health Information (Neutered / Spayed)'
+                          : 'Health Information',
+                    ),
+                    subtitle: Text(dog.healthInfo),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Text('About ${dog.name}', style: textTheme.titleMedium),
@@ -131,20 +226,101 @@ class DogDetailScreen extends StatelessWidget {
                   dog.description,
                   style: textTheme.bodyLarge?.copyWith(height: 1.5),
                 ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _submitQuickRequest(context),
-                    icon: const Icon(Icons.volunteer_activism),
-                    label: const Text('Request Adoption'),
-                  ),
+                const SizedBox(height: 24),
+                ListenableBuilder(
+                  listenable: widget.dogProvider,
+                  builder: (context, _) {
+                    final fav = widget.dogProvider.isFavorite(dog.id);
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                widget.dogProvider.toggleFavorite(dog.id),
+                            icon: Icon(
+                              fav ? Icons.favorite : Icons.favorite_border,
+                              color: fav ? colorScheme.error : null,
+                            ),
+                            label: Text(
+                              fav ? 'Favorited' : 'Add to Favorites',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed:
+                                dog.isAvailable ? () => _adoptNow(context) : null,
+                            icon: const Icon(Icons.volunteer_activism),
+                            label: Text(
+                              dog.isAvailable ? 'Adopt Now' : 'Adopted',
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _GallerySlide extends StatelessWidget {
+  const _GallerySlide({
+    required this.imageUrl,
+    required this.slideIndex,
+    required this.dogName,
+    required this.colorScheme,
+  });
+
+  final String imageUrl;
+  final int slideIndex;
+  final String dogName;
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = ['Profile Photo', 'Playtime', 'Health Check'];
+    final icons = [Icons.pets, Icons.sports_baseball_outlined, Icons.favorite];
+
+    final fallback = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: slideIndex.isEven
+              ? [colorScheme.primaryContainer, colorScheme.secondaryContainer]
+              : [colorScheme.secondaryContainer, colorScheme.tertiaryContainer],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icons[slideIndex % icons.length],
+            size: 72,
+            color: colorScheme.onPrimaryContainer,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$dogName • ${labels[slideIndex % labels.length]}',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ],
+      ),
+    );
+
+    if (imageUrl.isEmpty) return fallback;
+
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => fallback,
     );
   }
 }

@@ -234,4 +234,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buddy'), findsOneWidget);
   });
+
+  testWidgets('DogDetailScreen shows health/vaccination info and Adopt Now / Favorites work',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    await tester.tap(find.text('Explore Dogs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buddy').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Golden Retriever'), findsOneWidget);
+    expect(find.text('Austin, TX'), findsOneWidget);
+    expect(find.text('Vaccination Information (Up to Date)'), findsOneWidget);
+    expect(find.text('Health Information (Neutered / Spayed)'), findsOneWidget);
+    expect(find.text('Add to Favorites'), findsOneWidget);
+    expect(find.text('Adopt Now'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Add to Favorites'));
+    await tester.tap(find.text('Add to Favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Favorited'), findsOneWidget);
+
+    await tester.tap(find.text('Adopt Now'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Adoption request submitted for Buddy'),
+      findsOneWidget,
+    );
+  });
 }
