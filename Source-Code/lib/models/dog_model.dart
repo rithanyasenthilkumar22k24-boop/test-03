@@ -28,6 +28,8 @@ class DogModel {
   final bool isNeutered;
   final bool isAdopted;
 
+  bool get isAvailable => !isAdopted;
+
   DogModel copyWith({
     String? id,
     String? name,
@@ -55,6 +57,39 @@ class DogModel {
       isVaccinated: isVaccinated ?? this.isVaccinated,
       isNeutered: isNeutered ?? this.isNeutered,
       isAdopted: isAdopted ?? this.isAdopted,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'breed': breed,
+      'ageYears': ageYears,
+      'gender': gender,
+      'size': size,
+      'location': location,
+      'description': description,
+      'imageUrl': imageUrl,
+      'isVaccinated': isVaccinated,
+      'isNeutered': isNeutered,
+      'isAdopted': isAdopted,
+    };
+  }
+
+  factory DogModel.fromMap(Map<String, dynamic> map, String id) {
+    return DogModel(
+      id: id,
+      name: (map['name'] as String?) ?? '',
+      breed: (map['breed'] as String?) ?? '',
+      ageYears: (map['ageYears'] as num?)?.toDouble() ?? 1.0,
+      gender: (map['gender'] as String?) ?? 'Unknown',
+      size: (map['size'] as String?) ?? 'Medium',
+      location: (map['location'] as String?) ?? '',
+      description: (map['description'] as String?) ?? '',
+      imageUrl: (map['imageUrl'] as String?) ?? '',
+      isVaccinated: (map['isVaccinated'] as bool?) ?? true,
+      isNeutered: (map['isNeutered'] as bool?) ?? true,
+      isAdopted: (map['isAdopted'] as bool?) ?? false,
     );
   }
 }

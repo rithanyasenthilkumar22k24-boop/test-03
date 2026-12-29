@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/dog_model.dart';
 
-/// Polished dog adoption card displaying breed, age, badges, and favorite action.
+/// Polished dog adoption card displaying image, name, breed, age, gender,
+/// location, availability badge, and favorite toggle.
 class DogCard extends StatelessWidget {
   const DogCard({
     super.key,
@@ -29,29 +30,15 @@ class DogCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
+            SizedBox(
               height: 112,
               width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    colorScheme.primaryContainer,
-                    colorScheme.secondaryContainer.withValues(alpha: 0.7),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Center(
-                    child: Icon(
-                      Icons.pets,
-                      size: 48,
-                      color: colorScheme.onPrimaryContainer.withValues(
-                        alpha: 0.85,
-                      ),
-                    ),
+                  _DogImageHeader(
+                    imageUrl: dog.imageUrl,
+                    colorScheme: colorScheme,
                   ),
                   Positioned(
                     top: 10,
@@ -62,13 +49,18 @@ class DogCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: colorScheme.surface.withValues(alpha: 0.9),
+                        color: dog.isAvailable
+                            ? colorScheme.secondaryContainer
+                            : colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        dog.size,
+                        dog.isAvailable ? 'Available' : 'Adopted',
                         style: textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w700,
+                          color: dog.isAvailable
+                              ? colorScheme.onSecondaryContainer
+                              : colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -119,7 +111,7 @@ class DogCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    dog.breed,
+                    '${dog.breed} • ${dog.size}',
                     style: textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -159,6 +151,51 @@ class DogCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DogImageHeader extends StatelessWidget {
+  const _DogImageHeader({
+    required this.imageUrl,
+    required this.colorScheme,
+  });
+
+  final String imageUrl;
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            colorScheme.primaryContainer,
+            colorScheme.secondaryContainer.withValues(alpha: 0.7),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          Icons.pets,
+          size: 48,
+          color: colorScheme.onPrimaryContainer.withValues(alpha: 0.85),
+        ),
+      ),
+    );
+
+    if (imageUrl.trim().isEmpty) return fallback;
+
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      },
+      errorBuilder: (_, _, _) => fallback,
     );
   }
 }

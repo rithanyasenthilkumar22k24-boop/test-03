@@ -39,6 +39,7 @@ class _FurryAdoptAppState extends State<FurryAdoptApp> {
   void initState() {
     super.initState();
     _authProvider.restoreSession();
+    _dogProvider.loadDogs();
   }
 
   MainShell _buildShell(int initialIndex) => MainShell(

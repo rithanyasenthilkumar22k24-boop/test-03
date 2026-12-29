@@ -208,4 +208,30 @@ void main() {
     expect(find.text('+1 555 987 6543'), findsOneWidget);
     expect(find.text('456 Oak Avenue, Portland, OR'), findsOneWidget);
   });
+
+  testWidgets('Explore Dogs displays dynamic listings, availability, and empty state',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    await tester.tap(find.text('Explore Dogs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buddy'), findsOneWidget);
+    expect(find.text('Available'), findsWidgets);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'NonExistentDogBreedXYZ',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No dogs found'), findsOneWidget);
+    expect(find.text('Clear Filters'), findsOneWidget);
+
+    await tester.tap(find.text('Clear Filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buddy'), findsOneWidget);
+  });
 }

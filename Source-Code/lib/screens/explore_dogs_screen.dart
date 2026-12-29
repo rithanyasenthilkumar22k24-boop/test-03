@@ -8,7 +8,8 @@ import '../widgets/dog_card.dart';
 import '../widgets/empty_state_widget.dart';
 import 'dog_detail_screen.dart';
 
-/// Searchable and filterable catalog of all dogs available for adoption.
+/// Searchable and filterable catalog of Firestore dog listings with loading
+/// indicators and empty states.
 class ExploreDogsScreen extends StatelessWidget {
   const ExploreDogsScreen({
     super.key,
@@ -41,67 +42,90 @@ class ExploreDogsScreen extends StatelessWidget {
                   child: TextField(
                     onChanged: dogProvider.setSearchQuery,
                     decoration: const InputDecoration(
-                      hintText: 'Search by dog name or breed...',
+                      hintText: 'Search by dog name, breed, or location...',
                       prefixIcon: Icon(Icons.search),
                     ),
                   ),
                 ),
                 SizedBox(
                   height: 46,
-                  child: ListView.separated(
+                  child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     scrollDirection: Axis.horizontal,
-                    itemCount: AppConstants.dogSizes.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final size = AppConstants.dogSizes[index];
-                      return FilterChip(
-                        label: Text(size),
-                        selected: dogProvider.selectedSize == size,
-                        onSelected: (_) => dogProvider.setSelectedSize(size),
-                      );
-                    },
+                    children: [
+                      ...AppConstants.dogSizes.map(
+                        (size) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(size),
+                            selected: dogProvider.selectedSize == size,
+                            onSelected: (_) =>
+                                dogProvider.setSelectedSize(size),
+                          ),
+                        ),
+                      ),
+                      FilterChip(
+                        label: const Text('Available Only'),
+                        selected: dogProvider.onlyAvailable,
+                        onSelected: dogProvider.setOnlyAvailable,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: dogs.isEmpty
-                      ? const EmptyStateWidget(
-                          icon: Icons.pets,
-                          title: 'No dogs found',
-                          subtitle: 'Try adjusting your search or size filter.',
-                        )
-                      : GridView.builder(
-                          padding: const EdgeInsets.all(16),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            mainAxisSpacing: 14,
-                            crossAxisSpacing: 14,
-                            mainAxisExtent: 236,
-                          ),
-                          itemCount: dogs.length,
-                          itemBuilder: (context, index) {
-                            final DogModel dog = dogs[index];
-                            return DogCard(
-                              dog: dog,
-                              isFavorite: dogProvider.isFavorite(dog.id),
-                              onFavoriteToggle: () =>
-                                  dogProvider.toggleFavorite(dog.id),
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => DogDetailScreen(
-                                      dog: dog,
-                                      dogProvider: dogProvider,
-                                      adoptionProvider: adoptionProvider,
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
+                  child: dogProvider.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : dogs.isEmpty
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const EmptyStateWidget(
+                                  icon: Icons.pets,
+                                  title: 'No dogs found',
+                                  subtitle:
+                                      'Try adjusting your search or filters.',
+                                ),
+                                TextButton(
+                                  onPressed: dogProvider.clearFilters,
+                                  child: const Text('Clear Filters'),
+                                ),
+                              ],
+                            )
+                          : RefreshIndicator(
+                              onRefresh: dogProvider.loadDogs,
+                              child: GridView.builder(
+                                padding: const EdgeInsets.all(16),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: 14,
+                                  crossAxisSpacing: 14,
+                                  mainAxisExtent: 236,
+                                ),
+                                itemCount: dogs.length,
+                                itemBuilder: (context, index) {
+                                  final DogModel dog = dogs[index];
+                                  return DogCard(
+                                    dog: dog,
+                                    isFavorite: dogProvider.isFavorite(dog.id),
+                                    onFavoriteToggle: () =>
+                                        dogProvider.toggleFavorite(dog.id),
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => DogDetailScreen(
+                                            dog: dog,
+                                            dogProvider: dogProvider,
+                                            adoptionProvider: adoptionProvider,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
                 ),
               ],
             );
