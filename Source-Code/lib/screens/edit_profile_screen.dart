@@ -1,7 +1,9 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
+import '../services/storage_service.dart';
 import '../utilities/validators.dart';
 
 /// Allows signed-in users to edit their profile photo, name, phone, and address.
@@ -27,6 +29,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _photoUrlController;
 
   bool _isSaving = false;
+  bool _isUploadingPhoto = false;
+
+  Future<void> _pickAndUploadPhoto() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+    if (file == null) return;
+
+    setState(() => _isUploadingPhoto = true);
+    try {
+      final url = await StorageService().uploadUserProfilePhoto(
+        file: file,
+        userId: widget.user.id,
+      );
+      if (mounted) {
+        setState(() => _photoUrlController.text = url);
+      }
+    } on StorageException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
+    }
+  }
 
   @override
   void initState() {
@@ -101,7 +131,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          _isUploadingPhoto ? null : _pickAndUploadPhoto,
+                      icon: _isUploadingPhoto
+                          ? const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload_outlined),
+                      label: const Text('Upload Profile Photo'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _photoUrlController,
                     keyboardType: TextInputType.url,

@@ -1,13 +1,12 @@
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../firebase/firebase_config.dart';
 import '../models/adoption_request_model.dart';
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
+import '../services/storage_service.dart';
 import 'admin_service.dart';
 
 /// Secure administrative dashboard for catalog, request, and adoption management.
@@ -415,34 +414,20 @@ class _DogEditorDialogState extends State<_DogEditorDialog> {
       imageQuality: 85,
     );
     if (file == null) return;
-    if (!FirebaseConfig.isInitialized) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Firebase Storage is unavailable. Enter an image URL instead.',
-            ),
-          ),
-        );
-      }
-      return;
-    }
 
     try {
-      final bytes = await file.readAsBytes();
-      final id = widget.existing?.id ??
-          'dog-${DateTime.now().millisecondsSinceEpoch}';
-      final ref = FirebaseStorage.instance
-          .ref()
-          .child('dog_images')
-          .child('$id-${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await ref.putData(
-        bytes,
-        SettableMetadata(contentType: 'image/jpeg'),
+      final url = await StorageService().uploadDogImage(
+        file: file,
+        dogId: widget.existing?.id,
       );
-      final url = await ref.getDownloadURL();
       if (mounted) {
         setState(() => _imageUrl.text = url);
+      }
+    } on StorageException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
       }
     } catch (_) {
       if (mounted) {

@@ -201,6 +201,7 @@ void main() {
       '456 Oak Avenue, Portland, OR',
     );
 
+    await tester.ensureVisible(find.text('Save Changes'));
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
 
