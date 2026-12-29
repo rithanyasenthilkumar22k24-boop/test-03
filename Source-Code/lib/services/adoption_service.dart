@@ -106,7 +106,10 @@ class AdoptionService {
       await FirebaseFirestore.instance
           .collection(FirebaseConfig.adoptionRequestsCollection)
           .doc(stored.id)
-          .set(stored.toMap());
+          .set({
+        ...stored.toMap(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     }
     _requests.insert(0, stored);
   }
@@ -131,7 +134,10 @@ class AdoptionService {
       await FirebaseFirestore.instance
           .collection(FirebaseConfig.adoptionRequestsCollection)
           .doc(requestId)
-          .set({'status': status.name}, SetOptions(merge: true));
+          .set({
+        'status': status.name,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
     }
     final index = _requests.indexWhere((r) => r.id == requestId);
     if (index != -1) {

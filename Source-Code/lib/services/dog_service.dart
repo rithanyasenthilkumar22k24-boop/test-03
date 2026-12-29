@@ -75,13 +75,20 @@ class DogService {
   }
 
   Future<void> addDog(DogModel dog) async {
+    final stored = dog.id.isEmpty
+        ? dog.copyWith(id: FirebaseConfig.generateDocumentId('dog'))
+        : dog;
     if (FirebaseConfig.isInitialized) {
       await FirebaseFirestore.instance
           .collection(FirebaseConfig.dogsCollection)
-          .doc(dog.id)
-          .set(dog.toMap());
+          .doc(stored.id)
+          .set({
+        ...stored.toMap(),
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     }
-    _dogs.add(dog);
+    _dogs.add(stored);
   }
 
   Future<void> updateDog(DogModel updated) async {
@@ -89,7 +96,10 @@ class DogService {
       await FirebaseFirestore.instance
           .collection(FirebaseConfig.dogsCollection)
           .doc(updated.id)
-          .set(updated.toMap(), SetOptions(merge: true));
+          .set({
+        ...updated.toMap(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
     }
     final index = _dogs.indexWhere((d) => d.id == updated.id);
     if (index != -1) {

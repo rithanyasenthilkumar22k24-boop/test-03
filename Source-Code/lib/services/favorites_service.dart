@@ -18,7 +18,7 @@ class FavoritesService {
       final snapshot = await FirebaseFirestore.instance
           .collection(FirebaseConfig.usersCollection)
           .doc(userId)
-          .collection('favorites')
+          .collection(FirebaseConfig.favoritesCollection)
           .get();
       return snapshot.docs.map((doc) => doc.id).toSet();
     }
@@ -30,7 +30,7 @@ class FavoritesService {
       return FirebaseFirestore.instance
           .collection(FirebaseConfig.usersCollection)
           .doc(userId)
-          .collection('favorites')
+          .collection(FirebaseConfig.favoritesCollection)
           .snapshots()
           .map((snapshot) => snapshot.docs.map((doc) => doc.id).toSet());
     }
@@ -43,7 +43,7 @@ class FavoritesService {
       await FirebaseFirestore.instance
           .collection(FirebaseConfig.usersCollection)
           .doc(userId)
-          .collection('favorites')
+          .collection(FirebaseConfig.favoritesCollection)
           .doc(dogId)
           .set({
         'dogId': dogId,
@@ -58,7 +58,7 @@ class FavoritesService {
       await FirebaseFirestore.instance
           .collection(FirebaseConfig.usersCollection)
           .doc(userId)
-          .collection('favorites')
+          .collection(FirebaseConfig.favoritesCollection)
           .doc(dogId)
           .delete();
     }

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
@@ -10,9 +11,31 @@ class FirebaseConfig {
   static const String dogsCollection = 'dogs';
   static const String adoptionRequestsCollection = 'adoption_requests';
   static const String usersCollection = 'users';
+  static const String favoritesCollection = 'favorites';
+  static const String notificationsCollection = 'notifications';
 
   static bool isInitialized = false;
   static String? fcmToken;
+
+  /// Generates a unique Firestore-friendly document ID with a collection prefix.
+  static String generateDocumentId(String prefix) {
+    final micros = DateTime.now().microsecondsSinceEpoch;
+    return '$prefix-$micros';
+  }
+
+  /// Verifies Cloud Firestore connectivity when Firebase is initialized.
+  static Future<bool> checkFirestoreConnectivity() async {
+    if (!isInitialized) return false;
+    try {
+      await FirebaseFirestore.instance
+          .collection(dogsCollection)
+          .limit(1)
+          .get();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static Future<void> initialize() async {
     if (isInitialized || Firebase.apps.isNotEmpty) {
