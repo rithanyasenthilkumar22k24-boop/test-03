@@ -3,14 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/dog_provider.dart';
-import '../utilities/app_constants.dart';
 import '../widgets/dog_card.dart';
 import '../widgets/empty_state_widget.dart';
 import 'dog_detail_screen.dart';
 
-/// Searchable and filterable catalog of Firestore dog listings with loading
-/// indicators and empty states.
-class ExploreDogsScreen extends StatelessWidget {
+/// Searchable and filterable catalog of dog listings supporting search by
+/// name, breed, and location, plus age, gender, breed, and availability filters.
+class ExploreDogsScreen extends StatefulWidget {
   const ExploreDogsScreen({
     super.key,
     required this.dogProvider,
@@ -21,7 +20,38 @@ class ExploreDogsScreen extends StatelessWidget {
   final AdoptionProvider adoptionProvider;
 
   @override
+  State<ExploreDogsScreen> createState() => _ExploreDogsScreenState();
+}
+
+class _ExploreDogsScreenState extends State<ExploreDogsScreen> {
+  late final TextEditingController _searchController;
+
+  static const _ageOptions = ['All', 'Puppy (<1y)', 'Young (1-3y)', 'Adult (3y+)'];
+  static const _genderOptions = ['All', 'Male', 'Female'];
+  static const _availabilityOptions = ['All', 'Available', 'Adopted'];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController =
+        TextEditingController(text: widget.dogProvider.searchQuery);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearAll() {
+    _searchController.clear();
+    widget.dogProvider.clearFilters();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final dogProvider = widget.dogProvider;
+
     return ListenableBuilder(
       listenable: dogProvider,
       builder: (context, _) {
@@ -40,39 +70,68 @@ class ExploreDogsScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: TextField(
+                    controller: _searchController,
                     onChanged: dogProvider.setSearchQuery,
-                    decoration: const InputDecoration(
-                      hintText: 'Search by dog name, breed, or location...',
-                      prefixIcon: Icon(Icons.search),
+                    decoration: InputDecoration(
+                      hintText: 'Search by name, breed, or location...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close),
+                              onPressed: () {
+                                _searchController.clear();
+                                dogProvider.setSearchQuery('');
+                              },
+                            )
+                          : null,
                     ),
                   ),
                 ),
-                SizedBox(
-                  height: 46,
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      ...AppConstants.dogSizes.map(
-                        (size) => Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            label: Text(size),
-                            selected: dogProvider.selectedSize == size,
-                            onSelected: (_) =>
-                                dogProvider.setSelectedSize(size),
-                          ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _FilterDropdown(
+                          label: 'Age',
+                          value: dogProvider.selectedAgeRange,
+                          items: _ageOptions,
+                          onChanged: dogProvider.setSelectedAgeRange,
                         ),
-                      ),
-                      FilterChip(
-                        label: const Text('Available Only'),
-                        selected: dogProvider.onlyAvailable,
-                        onSelected: dogProvider.setOnlyAvailable,
-                      ),
-                    ],
+                        _FilterDropdown(
+                          label: 'Gender',
+                          value: dogProvider.selectedGender,
+                          items: _genderOptions,
+                          onChanged: dogProvider.setSelectedGender,
+                        ),
+                        _FilterDropdown(
+                          label: 'Breed',
+                          value: dogProvider.selectedBreed,
+                          items: dogProvider.availableBreeds,
+                          onChanged: dogProvider.setSelectedBreed,
+                        ),
+                        _FilterDropdown(
+                          label: 'Availability',
+                          value: dogProvider.selectedAvailability,
+                          items: _availabilityOptions,
+                          onChanged: dogProvider.setSelectedAvailability,
+                        ),
+                        if (dogProvider.hasActiveFilters)
+                          TextButton.icon(
+                            onPressed: _clearAll,
+                            icon: const Icon(Icons.filter_alt_off, size: 18),
+                            label: const Text('Clear Filters'),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Expanded(
                   child: dogProvider.isLoading
                       ? const Center(child: CircularProgressIndicator())
@@ -81,14 +140,15 @@ class ExploreDogsScreen extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 const EmptyStateWidget(
-                                  icon: Icons.pets,
-                                  title: 'No dogs found',
+                                  icon: Icons.search_off,
+                                  title: 'No matching dogs found',
                                   subtitle:
-                                      'Try adjusting your search or filters.',
+                                      'Try adjusting your search or filter criteria.',
                                 ),
-                                TextButton(
-                                  onPressed: dogProvider.clearFilters,
-                                  child: const Text('Clear Filters'),
+                                FilledButton.tonalIcon(
+                                  onPressed: _clearAll,
+                                  icon: const Icon(Icons.filter_alt_off),
+                                  label: const Text('Clear Filters'),
                                 ),
                               ],
                             )
@@ -117,7 +177,8 @@ class ExploreDogsScreen extends StatelessWidget {
                                           builder: (_) => DogDetailScreen(
                                             dog: dog,
                                             dogProvider: dogProvider,
-                                            adoptionProvider: adoptionProvider,
+                                            adoptionProvider:
+                                                widget.adoptionProvider,
                                           ),
                                         ),
                                       );
@@ -132,6 +193,61 @@ class ExploreDogsScreen extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+class _FilterDropdown extends StatelessWidget {
+  const _FilterDropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String value;
+  final List<String> items;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isFiltered = value != 'All';
+
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: isFiltered
+              ? colorScheme.primaryContainer
+              : colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isFiltered
+                ? colorScheme.primary
+                : colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: items.contains(value) ? value : 'All',
+            isDense: true,
+            borderRadius: BorderRadius.circular(12),
+            items: items
+                .map(
+                  (item) => DropdownMenuItem<String>(
+                    value: item,
+                    child: Text(item == 'All' ? '$label: All' : item),
+                  ),
+                )
+                .toList(),
+            onChanged: (selected) {
+              if (selected != null) onChanged(selected);
+            },
+          ),
+        ),
+      ),
     );
   }
 }

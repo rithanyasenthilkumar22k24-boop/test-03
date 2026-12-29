@@ -227,10 +227,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No dogs found'), findsOneWidget);
-    expect(find.text('Clear Filters'), findsOneWidget);
+    expect(find.text('No matching dogs found'), findsOneWidget);
+    expect(find.text('Clear Filters'), findsWidgets);
 
-    await tester.tap(find.text('Clear Filters'));
+    await tester.tap(find.text('Clear Filters').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Buddy'), findsOneWidget);
+
+    // Search by location
+    await tester.enterText(find.byType(TextField), 'Seattle');
+    await tester.pumpAndSettle();
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.text('Buddy'), findsNothing);
+
+    await tester.tap(find.text('Clear Filters').first);
     await tester.pumpAndSettle();
     expect(find.text('Buddy'), findsOneWidget);
   });

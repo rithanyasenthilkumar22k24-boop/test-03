@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/dog_model.dart';
 import '../services/dog_service.dart';
 
-/// State holder for Firestore dog listings, filters, loading state, and favorites.
+/// State holder for Firestore dog listings, search, multi-criteria filters,
+/// loading state, and favorites.
 class DogProvider extends ChangeNotifier {
   DogProvider({DogService? dogService})
       : _dogService = dogService ?? DogService();
@@ -12,16 +13,36 @@ class DogProvider extends ChangeNotifier {
   final Set<String> _favoriteIds = {};
   String _searchQuery = '';
   String _selectedSize = 'All';
-  bool _onlyAvailable = false;
+  String _selectedAgeRange = 'All';
+  String _selectedGender = 'All';
+  String _selectedBreed = 'All';
+  String _selectedAvailability = 'All';
   bool _isLoading = false;
   String? _errorMessage;
 
   List<DogModel> get allDogs => _dogService.fetchDogs();
 
+  String get searchQuery => _searchQuery;
   String get selectedSize => _selectedSize;
-  bool get onlyAvailable => _onlyAvailable;
+  String get selectedAgeRange => _selectedAgeRange;
+  String get selectedGender => _selectedGender;
+  String get selectedBreed => _selectedBreed;
+  String get selectedAvailability => _selectedAvailability;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  bool get hasActiveFilters =>
+      _searchQuery.trim().isNotEmpty ||
+      _selectedSize != 'All' ||
+      _selectedAgeRange != 'All' ||
+      _selectedGender != 'All' ||
+      _selectedBreed != 'All' ||
+      _selectedAvailability != 'All';
+
+  List<String> get availableBreeds {
+    final breeds = allDogs.map((d) => d.breed).toSet().toList()..sort();
+    return ['All', ...breeds];
+  }
 
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
 
@@ -29,14 +50,41 @@ class DogProvider extends ChangeNotifier {
     return allDogs.where((dog) {
       final matchesSize =
           _selectedSize == 'All' || dog.size == _selectedSize;
-      final matchesAvailability = !_onlyAvailable || dog.isAvailable;
+      final matchesGender =
+          _selectedGender == 'All' || dog.gender == _selectedGender;
+      final matchesBreed =
+          _selectedBreed == 'All' || dog.breed == _selectedBreed;
+      final matchesAvailability = _selectedAvailability == 'All' ||
+          (_selectedAvailability == 'Available' && dog.isAvailable) ||
+          (_selectedAvailability == 'Adopted' && dog.isAdopted);
+      final matchesAge = _matchesAgeRange(dog.ageYears);
+
       final q = _searchQuery.trim().toLowerCase();
       final matchesQuery = q.isEmpty ||
           dog.name.toLowerCase().contains(q) ||
           dog.breed.toLowerCase().contains(q) ||
           dog.location.toLowerCase().contains(q);
-      return matchesSize && matchesAvailability && matchesQuery;
+
+      return matchesSize &&
+          matchesGender &&
+          matchesBreed &&
+          matchesAvailability &&
+          matchesAge &&
+          matchesQuery;
     }).toList();
+  }
+
+  bool _matchesAgeRange(double ageYears) {
+    switch (_selectedAgeRange) {
+      case 'Puppy (<1y)':
+        return ageYears < 1.0;
+      case 'Young (1-3y)':
+        return ageYears >= 1.0 && ageYears <= 3.0;
+      case 'Adult (3y+)':
+        return ageYears > 3.0;
+      default:
+        return true;
+    }
   }
 
   List<DogModel> get favoriteDogs =>
@@ -77,15 +125,33 @@ class DogProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setOnlyAvailable(bool value) {
-    _onlyAvailable = value;
+  void setSelectedAgeRange(String ageRange) {
+    _selectedAgeRange = ageRange;
+    notifyListeners();
+  }
+
+  void setSelectedGender(String gender) {
+    _selectedGender = gender;
+    notifyListeners();
+  }
+
+  void setSelectedBreed(String breed) {
+    _selectedBreed = breed;
+    notifyListeners();
+  }
+
+  void setSelectedAvailability(String availability) {
+    _selectedAvailability = availability;
     notifyListeners();
   }
 
   void clearFilters() {
     _searchQuery = '';
     _selectedSize = 'All';
-    _onlyAvailable = false;
+    _selectedAgeRange = 'All';
+    _selectedGender = 'All';
+    _selectedBreed = 'All';
+    _selectedAvailability = 'All';
     notifyListeners();
   }
 
