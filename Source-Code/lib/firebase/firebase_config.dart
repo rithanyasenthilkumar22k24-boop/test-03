@@ -1,13 +1,28 @@
+import 'package:firebase_core/firebase_core.dart';
+
 /// Centralizes Firebase initialization and collection names.
 ///
-/// Kept decoupled so the app works offline-first and can be connected to
-/// `firebase_core` / `cloud_firestore` / `firebase_auth` when configured.
+/// Attempts to initialize `Firebase` at startup and falls back gracefully
+/// when platform Firebase options (`google-services.json` / `firebase_options`)
+/// are not yet configured so offline/test runs continue to work.
 class FirebaseConfig {
   static const String dogsCollection = 'dogs';
   static const String adoptionRequestsCollection = 'adoption_requests';
   static const String usersCollection = 'users';
 
+  static bool isInitialized = false;
+
   static Future<void> initialize() async {
-    // Hook for Firebase.initializeApp() once firebase_core is added.
+    if (isInitialized || Firebase.apps.isNotEmpty) {
+      isInitialized = true;
+      return;
+    }
+    try {
+      await Firebase.initializeApp();
+      isInitialized = true;
+    } catch (_) {
+      // Platform Firebase configuration not present; run with local fallback.
+      isInitialized = false;
+    }
   }
 }

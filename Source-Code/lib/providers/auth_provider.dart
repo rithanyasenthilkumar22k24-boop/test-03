@@ -19,8 +19,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> register(String name, String email, String password) async {
-    await _authService.register(name: name, email: email, password: password);
+  Future<void> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    await _authService.register(
+      name: name,
+      email: email,
+      phone: phone,
+      password: password,
+    );
     notifyListeners();
   }
 

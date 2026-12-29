@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furry_adopt/main.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('Full navigation across all screens works without errors',
@@ -53,5 +54,69 @@ void main() {
     await tester.tap(find.byTooltip('Admin Dashboard'));
     await tester.pumpAndSettle();
     expect(find.text('Admin Dashboard'), findsOneWidget);
+  });
+
+  testWidgets('User registration validates fields, toggles visibility, and registers',
+      (tester) async {
+    await tester.pumpWidget(const FurryAdoptApp());
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    // Trigger validation errors on empty submit
+    await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+    await tester.pumpAndSettle();
+    expect(find.text('Full name is required'), findsOneWidget);
+    expect(find.text('Email is required'), findsOneWidget);
+    expect(find.text('Phone number is required'), findsOneWidget);
+    expect(find.text('Password is required'), findsOneWidget);
+    expect(find.text('Please confirm your password'), findsOneWidget);
+
+    // Toggle password visibility
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+
+    // Fill valid registration details with mismatched confirm password first
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full Name'),
+      'Alex Morgan',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'alex@example.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Phone Number'),
+      '+1 555 234 5678',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'secret123',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Confirm Password'),
+      'mismatch',
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+
+    // Fix confirm password and submit
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Confirm Password'),
+      'secret123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+    await tester.pumpAndSettle();
+
+    // Verify navigation to Home and registered profile details
+    expect(find.text('Find Your Loyal Companion'), findsOneWidget);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Alex Morgan'), findsOneWidget);
+    expect(find.text('alex@example.com'), findsOneWidget);
+    expect(find.text('+1 555 234 5678'), findsOneWidget);
   });
 }

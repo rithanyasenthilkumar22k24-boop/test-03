@@ -54,6 +54,15 @@ class ProfileScreen extends StatelessWidget {
                                   color: colorScheme.onSurfaceVariant,
                                 ),
                               ),
+                              if (user != null && user.phone.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  user.phone,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
