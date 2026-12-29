@@ -51,14 +51,17 @@ class _MainShellState extends State<MainShell> {
         dogProvider: widget.dogProvider,
         adoptionProvider: widget.adoptionProvider,
         onSelectTab: _selectTab,
+        authProvider: widget.authProvider,
       ),
       ExploreDogsScreen(
         dogProvider: widget.dogProvider,
         adoptionProvider: widget.adoptionProvider,
+        authProvider: widget.authProvider,
       ),
       FavoritesScreen(
         dogProvider: widget.dogProvider,
         adoptionProvider: widget.adoptionProvider,
+        authProvider: widget.authProvider,
       ),
       RequestsScreen(adoptionProvider: widget.adoptionProvider),
       ProfileScreen(authProvider: widget.authProvider),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/adoption_provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
 import '../widgets/dog_card.dart';
 import '../widgets/empty_state_widget.dart';
@@ -12,10 +13,12 @@ class FavoritesScreen extends StatelessWidget {
     super.key,
     required this.dogProvider,
     required this.adoptionProvider,
+    this.authProvider,
   });
 
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
+  final AuthProvider? authProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +50,7 @@ class FavoritesScreen extends StatelessWidget {
                       dog: dog,
                       dogProvider: dogProvider,
                       adoptionProvider: adoptionProvider,
+                      authProvider: authProvider,
                     ),
                   ),
                 );

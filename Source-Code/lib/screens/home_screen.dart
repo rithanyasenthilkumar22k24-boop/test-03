@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
 import '../utilities/app_routes.dart';
 import '../widgets/dog_card.dart';
@@ -14,11 +15,13 @@ class HomeScreen extends StatelessWidget {
     required this.dogProvider,
     required this.adoptionProvider,
     required this.onSelectTab,
+    this.authProvider,
   });
 
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
   final ValueChanged<int> onSelectTab;
+  final AuthProvider? authProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +140,7 @@ class HomeScreen extends StatelessWidget {
                           dog: dog,
                           dogProvider: dogProvider,
                           adoptionProvider: adoptionProvider,
+                          authProvider: authProvider,
                         ),
                       ),
                     );

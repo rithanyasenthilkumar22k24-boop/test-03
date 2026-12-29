@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../firebase/firebase_config.dart';
 import '../models/dog_model.dart';
 import '../services/dog_service.dart';
 import '../services/favorites_service.dart';
@@ -20,6 +21,7 @@ class DogProvider extends ChangeNotifier {
   Set<String> _favoriteIds = {};
   String _activeUserId = 'guest';
   StreamSubscription<Set<String>>? _favoritesSub;
+  StreamSubscription<List<DogModel>>? _dogsSub;
   String _searchQuery = '';
   String _selectedSize = 'All';
   String _selectedAgeRange = 'All';
@@ -107,6 +109,12 @@ class DogProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _dogService.loadDogs();
+      await _dogsSub?.cancel();
+      if (FirebaseConfig.isInitialized) {
+        _dogsSub = _dogService.watchDogs().listen((_) {
+          notifyListeners();
+        });
+      }
     } catch (_) {
       _errorMessage = 'Unable to load dog listings. Please try again.';
     } finally {
@@ -163,6 +171,7 @@ class DogProvider extends ChangeNotifier {
   @override
   void dispose() {
     _favoritesSub?.cancel();
+    _dogsSub?.cancel();
     super.dispose();
   }
 

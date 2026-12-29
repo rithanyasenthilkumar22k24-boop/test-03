@@ -74,6 +74,27 @@ class DogService {
     return List.unmodifiable(_dogs);
   }
 
+  /// Streams shared dog listings from Firestore for cross-device sync.
+  Stream<List<DogModel>> watchDogs() {
+    if (FirebaseConfig.isInitialized) {
+      return FirebaseFirestore.instance
+          .collection(FirebaseConfig.dogsCollection)
+          .snapshots()
+          .map((snapshot) {
+        if (snapshot.docs.isNotEmpty) {
+          _dogs
+            ..clear()
+            ..addAll(
+              snapshot.docs
+                  .map((doc) => DogModel.fromMap(doc.data(), doc.id)),
+            );
+        }
+        return List.unmodifiable(_dogs);
+      });
+    }
+    return Stream.value(List.unmodifiable(_dogs));
+  }
+
   Future<void> addDog(DogModel dog) async {
     final stored = dog.id.isEmpty
         ? dog.copyWith(id: FirebaseConfig.generateDocumentId('dog'))

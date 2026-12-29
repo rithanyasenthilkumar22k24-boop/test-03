@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
 import '../widgets/dog_card.dart';
 import '../widgets/empty_state_widget.dart';
@@ -14,10 +15,12 @@ class ExploreDogsScreen extends StatefulWidget {
     super.key,
     required this.dogProvider,
     required this.adoptionProvider,
+    this.authProvider,
   });
 
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
+  final AuthProvider? authProvider;
 
   @override
   State<ExploreDogsScreen> createState() => _ExploreDogsScreenState();
@@ -179,6 +182,7 @@ class _ExploreDogsScreenState extends State<ExploreDogsScreen> {
                                             dogProvider: dogProvider,
                                             adoptionProvider:
                                                 widget.adoptionProvider,
+                                            authProvider: widget.authProvider,
                                           ),
                                         ),
                                       );

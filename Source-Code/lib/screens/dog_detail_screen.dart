@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/dog_provider.dart';
 import 'adoption_application_screen.dart';
 
@@ -13,11 +14,13 @@ class DogDetailScreen extends StatefulWidget {
     required this.dog,
     required this.dogProvider,
     required this.adoptionProvider,
+    this.authProvider,
   });
 
   final DogModel dog;
   final DogProvider dogProvider;
   final AdoptionProvider adoptionProvider;
+  final AuthProvider? authProvider;
 
   @override
   State<DogDetailScreen> createState() => _DogDetailScreenState();
@@ -40,6 +43,7 @@ class _DogDetailScreenState extends State<DogDetailScreen> {
           dogProvider: widget.dogProvider,
           adoptionProvider: widget.adoptionProvider,
           initialDog: widget.dog,
+          currentUser: widget.authProvider?.currentUser,
         ),
       ),
     );
