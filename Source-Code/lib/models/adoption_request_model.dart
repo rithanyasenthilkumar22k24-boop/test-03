@@ -1,7 +1,7 @@
 /// Status of a user's adoption application.
 enum AdoptionStatus { pending, approved, rejected }
 
-/// Represents an adoption request submitted by an adopter.
+/// Represents a complete adoption application submitted by an adopter.
 class AdoptionRequestModel {
   const AdoptionRequestModel({
     required this.id,
@@ -10,7 +10,12 @@ class AdoptionRequestModel {
     required this.applicantName,
     required this.applicantEmail,
     required this.applicantPhone,
-    required this.notes,
+    this.applicantAddress = '',
+    this.livingEnvironment = 'House with Yard',
+    this.previousPetExperience = '',
+    this.reasonForAdoption = '',
+    this.userId = 'guest',
+    this.notes = '',
     required this.createdAt,
     this.status = AdoptionStatus.pending,
   });
@@ -21,6 +26,11 @@ class AdoptionRequestModel {
   final String applicantName;
   final String applicantEmail;
   final String applicantPhone;
+  final String applicantAddress;
+  final String livingEnvironment;
+  final String previousPetExperience;
+  final String reasonForAdoption;
+  final String userId;
   final String notes;
   final DateTime createdAt;
   final AdoptionStatus status;
@@ -33,9 +43,59 @@ class AdoptionRequestModel {
       applicantName: applicantName,
       applicantEmail: applicantEmail,
       applicantPhone: applicantPhone,
+      applicantAddress: applicantAddress,
+      livingEnvironment: livingEnvironment,
+      previousPetExperience: previousPetExperience,
+      reasonForAdoption: reasonForAdoption,
+      userId: userId,
       notes: notes,
       createdAt: createdAt,
       status: status ?? this.status,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'dogId': dogId,
+      'dogName': dogName,
+      'applicantName': applicantName,
+      'applicantEmail': applicantEmail,
+      'applicantPhone': applicantPhone,
+      'applicantAddress': applicantAddress,
+      'livingEnvironment': livingEnvironment,
+      'previousPetExperience': previousPetExperience,
+      'reasonForAdoption': reasonForAdoption,
+      'userId': userId,
+      'notes': notes,
+      'createdAt': createdAt.toIso8601String(),
+      'status': status.name,
+    };
+  }
+
+  factory AdoptionRequestModel.fromMap(Map<String, dynamic> map, String id) {
+    final statusName = (map['status'] as String?) ?? 'pending';
+    final status = AdoptionStatus.values.firstWhere(
+      (s) => s.name == statusName,
+      orElse: () => AdoptionStatus.pending,
+    );
+    return AdoptionRequestModel(
+      id: id,
+      dogId: (map['dogId'] as String?) ?? '',
+      dogName: (map['dogName'] as String?) ?? '',
+      applicantName: (map['applicantName'] as String?) ?? '',
+      applicantEmail: (map['applicantEmail'] as String?) ?? '',
+      applicantPhone: (map['applicantPhone'] as String?) ?? '',
+      applicantAddress: (map['applicantAddress'] as String?) ?? '',
+      livingEnvironment:
+          (map['livingEnvironment'] as String?) ?? 'House with Yard',
+      previousPetExperience:
+          (map['previousPetExperience'] as String?) ?? '',
+      reasonForAdoption: (map['reasonForAdoption'] as String?) ?? '',
+      userId: (map['userId'] as String?) ?? 'guest',
+      notes: (map['notes'] as String?) ?? '',
+      createdAt: DateTime.tryParse((map['createdAt'] as String?) ?? '') ??
+          DateTime.now(),
+      status: status,
     );
   }
 }

@@ -32,7 +32,9 @@ class RequestsScreen extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.pets),
                 title: Text(req.dogName),
-                subtitle: Text('Applicant: ${req.applicantName}'),
+                subtitle: Text(
+                  'Applicant: ${req.applicantName} • ${req.livingEnvironment}',
+                ),
                 trailing: Chip(label: Text(req.status.name)),
               ),
             );

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/adoption_request_model.dart';
 import '../models/dog_model.dart';
 import '../providers/adoption_provider.dart';
 import '../providers/dog_provider.dart';
+import 'adoption_application_screen.dart';
 
 /// Detailed dog profile page with multi-image carousel, vaccination and health
 /// cards, location, description, Adopt Now, and Add to Favorites buttons.
@@ -34,21 +34,14 @@ class _DogDetailScreenState extends State<DogDetailScreen> {
   }
 
   void _adoptNow(BuildContext context) {
-    final dog = widget.dog;
-    widget.adoptionProvider.submitRequest(
-      AdoptionRequestModel(
-        id: 'req-${DateTime.now().millisecondsSinceEpoch}',
-        dogId: dog.id,
-        dogName: dog.name,
-        applicantName: 'Guest Adopter',
-        applicantEmail: 'adopter@example.com',
-        applicantPhone: '555-0100',
-        notes: 'Adoption request submitted from ${dog.name} profile.',
-        createdAt: DateTime.now(),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdoptionApplicationScreen(
+          dogProvider: widget.dogProvider,
+          adoptionProvider: widget.adoptionProvider,
+          initialDog: widget.dog,
+        ),
       ),
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Adoption request submitted for ${dog.name}')),
     );
   }
 

@@ -268,10 +268,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Favorited'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Adopt Now'));
     await tester.tap(find.text('Adopt Now'));
     await tester.pumpAndSettle();
+    expect(find.text('Adoption Application'), findsOneWidget);
+
+    // Submit empty form to verify required validation
+    await tester.ensureVisible(find.text('Submit Application'));
+    await tester.tap(find.text('Submit Application'));
+    await tester.pumpAndSettle();
+    expect(find.text('Full name is required'), findsOneWidget);
+    expect(find.text('Living environment is required'), findsOneWidget);
+
+    // Fill all adoption application fields
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Applicant Name'),
+      'Taylor Brooks',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'taylor@example.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Phone Number'),
+      '+1 555 444 3333',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Address'),
+      '789 Pine Road, Austin, TX',
+    );
+
+    await tester.ensureVisible(find.text('Living Environment'));
+    await tester.tap(find.text('Living Environment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('House with Yard').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Previous Pet Experience'),
+      'Raised two golden retrievers for 8 years.',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Reason for Adoption'),
+      'Looking for an active companion for daily walks.',
+    );
+
+    await tester.ensureVisible(find.text('Submit Application'));
+    await tester.tap(find.text('Submit Application'));
+    await tester.pumpAndSettle();
     expect(
-      find.text('Adoption request submitted for Buddy'),
+      find.text('Adoption application submitted for Buddy'),
       findsOneWidget,
     );
   });
