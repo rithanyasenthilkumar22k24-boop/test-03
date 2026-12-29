@@ -79,7 +79,12 @@ class _MainShellState extends State<MainShell> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
-                const Text(AppConstants.appName),
+                const Flexible(
+                  child: Text(
+                    AppConstants.appName,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             actions: [

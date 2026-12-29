@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 
 /// Centralizes Firebase initialization, collection names, and Cloud Messaging.
 ///
@@ -37,13 +38,23 @@ class FirebaseConfig {
     }
   }
 
-  static Future<void> initialize() async {
+  static String get currentPlatformLabel => kIsWeb ? 'web' : 'android';
+
+  static Future<void> initialize({FirebaseOptions? webOptions}) async {
     if (isInitialized || Firebase.apps.isNotEmpty) {
       isInitialized = true;
       return;
     }
     try {
-      await Firebase.initializeApp();
+      if (kIsWeb) {
+        if (webOptions == null) {
+          isInitialized = false;
+          return;
+        }
+        await Firebase.initializeApp(options: webOptions);
+      } else {
+        await Firebase.initializeApp();
+      }
       isInitialized = true;
       await _initializeMessaging();
     } catch (_) {

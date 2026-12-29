@@ -32,23 +32,24 @@ service cloud.firestore {
       }
     }
 
-    // Public catalog read; admin-only writes.
+    // Authenticated read for dog catalog; administrator-only writes.
     match /dogs/{dogId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
-    // Adopters can create and view their own adoption requests; admins can manage all.
+    // Adopters can create pending requests for themselves and read their own;
+    // administrators can read, approve/reject, and delete requests.
     match /adoption_requests/{requestId} {
       allow read: if isSignedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isSignedIn()
-        && request.resource.data.userId == request.auth.uid;
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
     }
 
-    // Notifications readable/updatable by recipient or admin.
+    // Notifications readable/updatable by recipient or administrator.
     match /notifications/{notificationId} {
       allow read, update: if isSignedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
@@ -56,6 +57,11 @@ service cloud.firestore {
         || (isSignedIn() && request.resource.data.userId == request.auth.uid);
       allow delete: if isSignedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Deny all other paths by default (never unrestricted public access).
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
